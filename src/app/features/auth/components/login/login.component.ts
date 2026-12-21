@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
@@ -14,6 +15,7 @@ export class LoginComponent {
   private readonly formBuilder = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   loginForm = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
@@ -39,11 +41,18 @@ export class LoginComponent {
     const { email, password } = this.loginForm.getRawValue();
     this.isSubmitting = true;
 
-    this.authService.login({ email: email ?? '', password: password ?? '' }).subscribe({
+    this.authService
+      .login({ email: email ?? '', password: password ?? '' })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (response) => {
         this.isSubmitting = false;
-        if (response.success) {
+        if (response.success && response.token) {
           void this.router.navigate(['/dashboard']);
+          return;
+        }
+        if (response.success) {
+          this.errorMessage = 'Login succeeded but no authentication token was returned.';
           return;
         }
         this.errorMessage = response.message;
@@ -59,5 +68,19 @@ export class LoginComponent {
   showError(controlName: 'email' | 'password'): boolean {
     const control = this.loginForm.get(controlName);
     return !!control && control.invalid && control.touched;
+  }
+
+  getEmailErrorMessage(): string | null {
+    const control = this.loginForm.get('email');
+    if (!control || !control.touched || control.valid) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'Email is required.';
+    }
+    if (control.hasError('email')) {
+      return 'Please enter a valid email address.';
+    }
+    return null;
   }
 }

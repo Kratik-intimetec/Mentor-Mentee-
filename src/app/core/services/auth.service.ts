@@ -1,10 +1,12 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { LoginRequest } from '../../features/auth/models/login-request';
 import { LoginResponse } from '../../features/auth/models/login-response';
 import { UserProfile } from '../models/user-profile';
+import { isJwtExpired } from '../utils/jwt.utils';
 
 const TOKEN_KEY = 'access_token';
 
@@ -13,6 +15,7 @@ const TOKEN_KEY = 'access_token';
 })
 export class AuthService {
   private readonly authBaseUrl = `${environment.apiUrl}/auth`;
+  private readonly router = inject(Router);
 
   constructor(private readonly http: HttpClient) {}
 
@@ -31,15 +34,36 @@ export class AuthService {
   }
 
   logout(): void {
+    this.clearSession();
+  }
+
+  clearSession(): void {
     localStorage.removeItem(TOKEN_KEY);
+  }
+
+  handleUnauthorized(): void {
+    this.clearSession();
+    void this.router.navigate(['/login']);
   }
 
   getToken(): string | null {
     return localStorage.getItem(TOKEN_KEY);
   }
 
+  getActiveToken(): string | null {
+    const token = this.getToken();
+    if (!token) {
+      return null;
+    }
+    if (isJwtExpired(token)) {
+      this.clearSession();
+      return null;
+    }
+    return token;
+  }
+
   isAuthenticated(): boolean {
-    return !!this.getToken();
+    return this.getActiveToken() !== null;
   }
 
   private setToken(token: string): void {

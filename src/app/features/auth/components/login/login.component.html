@@ -73,8 +73,8 @@
                 autocomplete="email"
               />
             </div>
-            @if (showError('email')) {
-              <span class="field-error">Please enter a valid email address.</span>
+            @if (getEmailErrorMessage(); as emailError) {
+              <span class="field-error">{{ emailError }}</span>
             }
           </div>
 

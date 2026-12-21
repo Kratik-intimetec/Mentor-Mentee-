@@ -1,4 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { UserProfile } from '../../../../core/models/user-profile';
@@ -12,16 +14,24 @@ import { UserProfile } from '../../../../core/models/user-profile';
 export class DashboardComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   profile: UserProfile | null = null;
   errorMessage = '';
 
   ngOnInit(): void {
-    this.authService.getCurrentUser().subscribe({
+    this.authService
+      .getCurrentUser()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
       next: (profile) => {
         this.profile = profile;
       },
-      error: () => {
+      error: (error: HttpErrorResponse) => {
+        if (error.status === 401) {
+          this.authService.handleUnauthorized();
+          return;
+        }
         this.errorMessage = 'Could not load your profile.';
       }
     });
