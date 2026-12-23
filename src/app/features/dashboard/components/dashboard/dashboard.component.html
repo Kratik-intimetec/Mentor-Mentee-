@@ -1,0 +1,16 @@
+<div class="dashboard-page">
+  <div class="dashboard-card">
+    <h1>Dashboard</h1>
+    <p class="hint">This is a protected route used to verify JWT and the auth guard.</p>
+
+    @if (profile) {
+      <p class="welcome">Welcome, <strong>{{ profile.fullName }}</strong> ({{ profile.email }})</p>
+    }
+
+    @if (errorMessage) {
+      <p class="error">{{ errorMessage }}</p>
+    }
+
+    <button type="button" (click)="logout()">Logout</button>
+  </div>
+</div>
