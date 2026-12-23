@@ -9,8 +9,7 @@ export function decodeJwtPayload(token: string): JwtPayload | null {
   }
 
   try {
-    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
-    const json = atob(base64);
+    const json = base64UrlDecodeToString(parts[1]);
     return JSON.parse(json) as JwtPayload;
   } catch {
     return null;
@@ -26,6 +25,20 @@ export function isJwtExpired(token: string, nowMs: number = Date.now()): boolean
     return false;
   }
   return payload.exp * 1000 <= nowMs;
+}
+
+function base64UrlDecodeToString(base64Url: string): string {
+  let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const padding = base64.length % 4;
+  if (padding === 2) {
+    base64 += '==';
+  } else if (padding === 3) {
+    base64 += '=';
+  } else if (padding === 1) {
+    throw new Error('Invalid base64url length');
+  }
+
+  return atob(base64);
 }
 
 export function createJwtWithExpiry(expSeconds: number): string {

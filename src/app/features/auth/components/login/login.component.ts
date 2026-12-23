@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { LoginErrorResponse } from '../../models/login-error-response';
 
 @Component({
   selector: 'app-login',
@@ -54,7 +55,7 @@ export class LoginComponent {
       },
       error: (error) => {
         this.isSubmitting = false;
-        const body = error.error as { message?: string } | undefined;
+        const body = error.error as LoginErrorResponse | undefined;
         this.errorMessage = body?.message ?? 'Login failed. Please try again.';
       }
     });

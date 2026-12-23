@@ -88,6 +88,27 @@ describe('LoginComponent', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  it('shows fallback error when login fails with an empty error body', () => {
+    authService.login.and.returnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 500,
+            error: {}
+          })
+      )
+    );
+
+    component.loginForm.setValue({
+      email: 'demo@mentormentee.com',
+      password: 'Password123!'
+    });
+    component.onSubmit();
+
+    expect(component.errorMessage).toBe('Login failed. Please try again.');
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
   it('does not call AuthService.login when the form is invalid', () => {
     component.loginForm.setValue({
       email: '',
