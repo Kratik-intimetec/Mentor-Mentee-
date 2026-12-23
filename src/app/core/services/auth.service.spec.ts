@@ -39,7 +39,7 @@ describe('AuthService', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
     expect(req.request.method).toBe('POST');
-    req.flush({ success: true, message: 'OK', token: 'jwt-token' });
+    req.flush({ userId: 1, email: 'demo@example.com', fullName: 'Demo', token: 'jwt-token' });
 
     expect(service.getToken()).toBe('jwt-token');
   });
@@ -48,7 +48,7 @@ describe('AuthService', () => {
     service.login({ email: 'demo@example.com', password: 'Password123!' }).subscribe();
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
-    req.flush({ success: true, message: 'OK' });
+    req.flush({ userId: 1, email: 'demo@example.com', fullName: 'Demo', token: '' });
 
     expect(service.getToken()).toBeNull();
   });
@@ -57,7 +57,7 @@ describe('AuthService', () => {
     service.login({ email: 'demo@example.com', password: 'wrong' }).subscribe({ error: () => undefined });
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
-    req.flush({ success: false, message: 'Invalid' }, { status: 401, statusText: 'Unauthorized' });
+    req.flush({ message: 'Invalid email or password.' }, { status: 401, statusText: 'Unauthorized' });
 
     expect(service.getToken()).toBeNull();
   });

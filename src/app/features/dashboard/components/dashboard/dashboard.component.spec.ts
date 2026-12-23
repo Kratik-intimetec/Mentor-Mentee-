@@ -61,6 +61,28 @@ describe('DashboardComponent', () => {
     expect(component.errorMessage).toBe('');
   });
 
+  it('clears session and sends the user to /login when /auth/me returns 403', () => {
+    authService.getCurrentUser.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 403, statusText: 'Forbidden' }))
+    );
+
+    fixture.detectChanges();
+
+    expect(authService.handleUnauthorized).toHaveBeenCalled();
+    expect(component.errorMessage).toBe('');
+  });
+
+  it('shows an error when /auth/me fails with a non-auth status', () => {
+    authService.getCurrentUser.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500, statusText: 'Server Error' }))
+    );
+
+    fixture.detectChanges();
+
+    expect(authService.handleUnauthorized).not.toHaveBeenCalled();
+    expect(component.errorMessage).toBe('Could not load your profile.');
+  });
+
   it('removes the token and navigates to /login on logout', () => {
     authService.getCurrentUser.and.returnValue(of(profile));
     fixture.detectChanges();

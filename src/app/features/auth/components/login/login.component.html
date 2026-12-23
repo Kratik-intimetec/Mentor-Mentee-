@@ -58,6 +58,7 @@
 
         <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
           <div class="field">
+            <label class="field-label" for="email">Email</label>
             <div class="input-wrap" [class.input-invalid]="showError('email')">
               <span class="input-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -79,6 +80,7 @@
           </div>
 
           <div class="field">
+            <label class="field-label" for="password">Password</label>
             <div class="input-wrap" [class.input-invalid]="showError('password')">
               <span class="input-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

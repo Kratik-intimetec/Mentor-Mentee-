@@ -155,6 +155,14 @@
   margin-bottom: 1rem;
 }
 
+.field-label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #4a4a5c;
+}
+
 .input-wrap {
   display: flex;
   align-items: center;
@@ -219,26 +227,6 @@
   color: #d92d20;
 }
 
-.form-options {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0.25rem 0 1.25rem;
-  font-size: 0.9rem;
-}
-
-.remember {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  color: #5b5470;
-  cursor: pointer;
-}
-
-.remember input {
-  accent-color: #6b4ee6;
-}
-
 .link-button {
   border: none;
   background: transparent;
@@ -291,68 +279,6 @@
 
 .btn-arrow {
   font-size: 1.1rem;
-}
-
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin: 1.35rem 0 1.1rem;
-  color: #a8a3b8;
-  font-size: 0.85rem;
-}
-
-.divider::before,
-.divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: #ebe8f2;
-}
-
-.social-buttons {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.btn-social {
-  width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #e7e4ef;
-  border-radius: 12px;
-  background: #fff;
-  color: #3d3a4a;
-  font-size: 0.92rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-social:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.social-icon {
-  width: 22px;
-  height: 22px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-}
-
-.social-icon.google {
-  font-family: Georgia, serif;
-  color: #4285f4;
-}
-
-.social-icon.github {
-  color: #24292f;
 }
 
 .signup-hint {

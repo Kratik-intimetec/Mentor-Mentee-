@@ -22,7 +22,7 @@ export class AuthService {
   login(request: LoginRequest): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.authBaseUrl}/login`, request).pipe(
       tap((response) => {
-        if (response.success && response.token) {
+        if (response.token) {
           this.setToken(response.token);
         }
       })

@@ -28,7 +28,7 @@ export class DashboardComponent implements OnInit {
         this.profile = profile;
       },
       error: (error: HttpErrorResponse) => {
-        if (error.status === 401) {
+        if (error.status === 401 || error.status === 403) {
           this.authService.handleUnauthorized();
           return;
         }

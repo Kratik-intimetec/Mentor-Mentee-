@@ -13,4 +13,12 @@ describe('AppComponent', () => {
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
   });
+
+  it('renders a router outlet as the root shell', () => {
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+
+    const outlet = fixture.nativeElement.querySelector('router-outlet');
+    expect(outlet).not.toBeNull();
+  });
 });

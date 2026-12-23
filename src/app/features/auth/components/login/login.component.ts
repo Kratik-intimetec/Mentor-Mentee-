@@ -19,8 +19,7 @@ export class LoginComponent {
 
   loginForm = this.formBuilder.group({
     email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required],
-    rememberMe: [false]
+    password: ['', Validators.required]
   });
 
   isSubmitting = false;
@@ -47,15 +46,11 @@ export class LoginComponent {
       .subscribe({
       next: (response) => {
         this.isSubmitting = false;
-        if (response.success && response.token) {
+        if (response.token) {
           void this.router.navigate(['/dashboard']);
           return;
         }
-        if (response.success) {
-          this.errorMessage = 'Login succeeded but no authentication token was returned.';
-          return;
-        }
-        this.errorMessage = response.message;
+        this.errorMessage = 'Login succeeded but no authentication token was returned.';
       },
       error: (error) => {
         this.isSubmitting = false;

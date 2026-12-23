@@ -1,59 +1,75 @@
-# MentorMenteePlatform
+# Mentor Mentee Platform (Frontend)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.27.
+Angular 19 SPA for MentorConnect login and dashboard. The app calls the Mentor Mentee Platform API for JWT authentication.
 
-## Development server
+## Prerequisites
 
-To start a local development server, run:
+- Node.js 20+ and npm
+- [.NET 9 SDK](https://dotnet.microsoft.com/download) for the API (sibling repo)
 
-```bash
-ng serve
-```
+## Backend API
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Clone or open the API from **`Mentor Mentee Backend`** (same workspace parent folder).
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+From the API project directory:
 
 ```bash
-ng generate component component-name
+dotnet run --project MentorMenteePlatform.API/MentorMenteePlatform.API.csproj --launch-profile http
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+The API listens at **`http://localhost:5203`**. Swagger UI: **`http://localhost:5203/swagger`**.
+
+Configure SQL Server in `MentorMenteePlatform.API/appsettings.Development.json` before the first run. Development seeding creates a demo user:
+
+- **Email:** `demo@mentormentee.com`
+- **Password:** `Password123!`
+
+Run API unit tests:
 
 ```bash
-ng generate --help
+dotnet test MentorMenteePlatform.Test/MentorMenteePlatform.Test.csproj
 ```
 
-## Building
+### Auth endpoints
 
-To build the project run:
+Base URL used by this app (see `src/environments/environment.ts`): **`http://localhost:5203/api`**
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| `POST` | `/auth/login` | None | Body: `{ "email", "password" }`. **200** returns `{ userId, email, fullName, token }`. **401** returns `{ message }`. |
+| `GET` | `/auth/me` | Bearer JWT | **200** returns current user profile. **401** if token is missing or invalid. |
+
+The login page stores the JWT in `localStorage` and sends `Authorization: Bearer <token>` on API requests via an HTTP interceptor.
+
+## Frontend
+
+Install dependencies and start the dev server:
 
 ```bash
-ng build
+npm install
+npm start
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Open **`http://localhost:4200/`**. Unauthenticated users are redirected to `/login`; after login they land on the dashboard.
 
-## Running unit tests
+The API base URL is set in `src/environments/environment.ts` (`apiUrl: 'http://localhost:5203/api'`). Change it if your API runs on a different host or port.
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+### Build
 
 ```bash
-ng test
+npm run build
 ```
 
-## Running end-to-end tests
+Output is under `dist/`.
 
-For end-to-end (e2e) testing, run:
+### Unit tests
 
 ```bash
-ng e2e
+npm test -- --no-watch --browsers=ChromeHeadless
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Project layout
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- `src/app/core` — auth service, guards, HTTP interceptor
+- `src/app/features/auth` — login
+- `src/app/features/dashboard` — protected home after login
