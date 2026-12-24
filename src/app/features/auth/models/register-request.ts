@@ -4,4 +4,7 @@ export interface RegisterRequest {
   password: string;
   role: 'Mentor' | 'Mentee';
   skillIds: number[];
+  skills?: string[];
+  certificateUploadIds?: string[];
+  yearsOfExperience?: number | null;
 }

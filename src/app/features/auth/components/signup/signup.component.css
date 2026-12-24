@@ -333,8 +333,98 @@ h1 {
   margin: 0 0 1.25rem;
 }
 
+.custom-skill-row {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  margin-top: 0.65rem;
+}
+
+.custom-skill-row .input-wrap {
+  flex: 1;
+}
+
+.selected-skills {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.selected-skills li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f7f3ff;
+  border-radius: 10px;
+  padding: 0.55rem 0.75rem;
+  color: #2d2940;
+}
+
+.certificate-block {
+  margin: 0.9rem 0;
+  padding: 0.85rem 0.9rem;
+  border: 1px dashed #d8d1ef;
+  border-radius: 12px;
+  background: #fcfbff;
+}
+
+.certificate-label {
+  margin: 0 0 0.55rem;
+  color: #4a4660;
+  font-weight: 600;
+}
+
+.upload-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid #e4dff2;
+  border-radius: 10px;
+  padding: 0.55rem 0.85rem;
+  background: #fff;
+  cursor: pointer;
+  color: #5b2ebd;
+  font-weight: 600;
+}
+
+.upload-button input {
+  display: none;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #4a4660;
+  font-weight: 600;
+}
+
+.field-hint {
+  display: block;
+  color: #6b4ee6;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.field-success {
+  display: block;
+  color: #1f9d55;
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.mentor-experience {
+  margin-top: 0.5rem;
+}
+
 @media (max-width: 560px) {
   .role-grid {
     grid-template-columns: 1fr;
+  }
+
+  .custom-skill-row {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

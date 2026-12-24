@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { CertificateVerifyResponse } from '../../features/auth/models/certificate-verify-response';
 import { LoginRequest } from '../../features/auth/models/login-request';
 import { LoginResponse } from '../../features/auth/models/login-response';
 import { RegisterRequest } from '../../features/auth/models/register-request';
@@ -36,6 +37,20 @@ export class AuthService {
 
   getSkills(): Observable<Skill[]> {
     return this.http.get<Skill[]>(`${this.apiBaseUrl}/skills`);
+  }
+
+  getMentorSkills(): Observable<Skill[]> {
+    return this.http.get<Skill[]>(`${this.apiBaseUrl}/mentor-skills`);
+  }
+
+  verifyMentorCertificate(file: File, skillName: string): Observable<CertificateVerifyResponse> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('skillName', skillName);
+    return this.http.post<CertificateVerifyResponse>(
+      `${this.apiBaseUrl}/mentor-certificates/verify`,
+      formData
+    );
   }
 
   getCurrentUser(): Observable<UserProfile> {

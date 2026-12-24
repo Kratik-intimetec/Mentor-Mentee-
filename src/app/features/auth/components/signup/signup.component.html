@@ -22,7 +22,7 @@
       </li>
       <li [class.active]="step === 2" [class.complete]="showSuccessModal">
         <span class="step-dot">2</span>
-        <span class="step-label">{{ selectedRole === 'Mentee' ? 'Skills' : 'Profile Info' }}</span>
+        <span class="step-label">{{ selectedRole === 'Mentee' ? 'Skills' : 'Skills & Experience' }}</span>
       </li>
       <li [class.active]="showSuccessModal">
         <span class="step-dot">3</span>
@@ -119,7 +119,7 @@
       </form>
     }
 
-    @if (step === 2) {
+    @if (step === 2 && selectedRole === 'Mentee') {
       <h1>Skills You Want to Learn</h1>
       <p class="subtitle">Select the skills you want to learn from mentors</p>
 
@@ -165,6 +165,126 @@
           {{ isSubmitting ? 'Creating account...' : 'Next →' }}
         </button>
       </div>
+    }
+
+    @if (step === 2 && selectedRole === 'Mentor') {
+      <h1>Skills You Can Teach</h1>
+      <p class="subtitle">Add skills, upload certificates, and share your experience</p>
+
+      <div class="field">
+        <button type="button" class="skills-trigger" (click)="toggleMentorSkillsDropdown()">
+          <span [class.placeholder]="!selectedMentorSkillNames">
+            {{ selectedMentorSkillNames || 'Select Skills' }}
+          </span>
+          <span aria-hidden="true">▾</span>
+        </button>
+
+        @if (mentorSkillsOpen) {
+          <ul class="skills-menu" role="listbox" aria-multiselectable="true">
+            @for (skill of mentorSkills; track skill.id) {
+              <li>
+                <button
+                  type="button"
+                  class="skill-option"
+                  [class.selected]="isMentorSkillSelected(skill.name)"
+                  (click)="toggleMentorCatalogSkill(skill.name)"
+                  role="option"
+                  [attr.aria-selected]="isMentorSkillSelected(skill.name)"
+                >
+                  {{ skill.name }}
+                </button>
+              </li>
+            }
+            <li>
+              <button type="button" class="skill-option" (click)="onOtherSelected()" role="option">
+                {{ otherOption }}
+              </button>
+            </li>
+          </ul>
+        }
+
+        @if (showCustomSkillInput) {
+          <div class="custom-skill-row">
+            <div class="input-wrap">
+              <input
+                type="text"
+                [value]="customSkillDraft"
+                (input)="customSkillDraft = $any($event.target).value"
+                placeholder="Enter custom skill"
+              />
+            </div>
+            <button type="button" class="btn-primary btn-inline" (click)="addCustomMentorSkill()">Add</button>
+          </div>
+        }
+
+        @if (selectedMentorSkills.length > 0) {
+          <ul class="selected-skills">
+            @for (skill of selectedMentorSkills; track skill.name) {
+              <li>
+                <span>{{ skill.name }}</span>
+                <button type="button" class="btn-link" (click)="removeMentorSkill(skill.name)">Remove</button>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (mentorSkillsError) {
+          <span class="field-error">{{ mentorSkillsError }}</span>
+        }
+      </div>
+
+      @for (skill of selectedMentorSkills; track skill.name) {
+        <div class="certificate-block">
+          <p class="certificate-label">Upload the {{ skill.name }} certificate</p>
+          <label class="upload-button">
+            <input
+              type="file"
+              accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+              (change)="onCertificateSelected(skill.name, $event)"
+              [disabled]="skill.status === 'verifying' || isSubmitting"
+            />
+            <span>{{ skill.fileName || 'Upload' }}</span>
+          </label>
+          @if (skill.status === 'verifying') {
+            <span class="field-hint">Verifying certificate...</span>
+          }
+          @if (skill.status === 'verified') {
+            <span class="field-success">Certificate verified</span>
+          }
+          @if (skill.status === 'error') {
+            <span class="field-error">{{ skill.message }}</span>
+          }
+        </div>
+      }
+
+      <form [formGroup]="mentorForm" class="mentor-experience" (ngSubmit)="onMentorSubmit()">
+        <div class="field">
+          <label class="field-label" for="yearsOfExperience">Years of experience</label>
+          <div class="input-wrap" [class.input-invalid]="!!getExperienceErrorMessage()">
+            <input
+              id="yearsOfExperience"
+              type="number"
+              formControlName="yearsOfExperience"
+              min="0"
+              placeholder="e.g. 6"
+            />
+          </div>
+          @if (getExperienceErrorMessage(); as experienceError) {
+            <span class="field-error">{{ experienceError }}</span>
+          }
+        </div>
+
+        @if (errorMessage) {
+          <div class="alert alert-error">{{ errorMessage }}</div>
+        }
+
+        <div class="nav-row">
+          <button type="button" class="btn-link" (click)="goBackToBasic()" [disabled]="isSubmitting">← Back</button>
+          <button type="submit" class="btn-primary btn-inline" [disabled]="!canSubmitMentor">
+            {{ isSubmitting ? 'Creating account...' : 'Next →' }}
+          </button>
+        </div>
+      </form>
     }
 
     <p class="login-hint">

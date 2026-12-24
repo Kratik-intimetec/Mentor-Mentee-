@@ -4,10 +4,23 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LoginErrorResponse } from '../../models/login-error-response';
+import { RegisterRequest } from '../../models/register-request';
 import { Skill } from '../../models/skill';
 
 type SignupStep = 1 | 2;
 type SignupRole = 'Mentor' | 'Mentee';
+type CertificateStatus = 'idle' | 'verifying' | 'verified' | 'error';
+
+interface MentorSkillSelection {
+  name: string;
+  isCustom: boolean;
+  uploadId: string | null;
+  status: CertificateStatus;
+  message: string;
+  fileName: string;
+}
+
+const OTHER_OPTION = 'Other';
 
 @Component({
   selector: 'app-signup',
@@ -24,13 +37,22 @@ export class SignupComponent implements OnInit {
 
   readonly minSkills = 1;
   readonly maxSkills = 2;
+  readonly otherOption = OTHER_OPTION;
+  readonly minMentorExperienceExclusive = 5;
 
   step: SignupStep = 1;
   skills: Skill[] = [];
+  mentorSkills: Skill[] = [];
   selectedSkillIds: number[] = [];
+  selectedMentorSkills: MentorSkillSelection[] = [];
   skillsOpen = false;
+  mentorSkillsOpen = false;
   skillsLoaded = false;
+  mentorSkillsLoaded = false;
   skillsError = '';
+  mentorSkillsError = '';
+  customSkillDraft = '';
+  showCustomSkillInput = false;
   isSubmitting = false;
   errorMessage = '';
   showPassword = false;
@@ -43,8 +65,15 @@ export class SignupComponent implements OnInit {
     role: ['Mentee' as SignupRole, Validators.required]
   });
 
+  mentorForm = this.formBuilder.group({
+    yearsOfExperience: [
+      null as number | null,
+      [Validators.required, Validators.min(this.minMentorExperienceExclusive + 1)]
+    ]
+  });
+
   ngOnInit(): void {
-    // Skills load when the mentee opens the dropdown (per product flow).
+    // Skills load when the role-specific dropdown opens (per product flow).
   }
 
   get selectedRole(): SignupRole {
@@ -59,6 +88,22 @@ export class SignupComponent implements OnInit {
       .filter((skill) => this.selectedSkillIds.includes(skill.id))
       .map((skill) => skill.name)
       .join(', ');
+  }
+
+  get selectedMentorSkillNames(): string {
+    return this.selectedMentorSkills.map((skill) => skill.name).join(', ');
+  }
+
+  get canSubmitMentor(): boolean {
+    const years = this.mentorForm.get('yearsOfExperience')?.value;
+    const experienceValid =
+      years != null && years > this.minMentorExperienceExclusive && this.mentorForm.valid;
+    return (
+      experienceValid &&
+      this.selectedMentorSkills.length >= 1 &&
+      this.selectedMentorSkills.every((skill) => skill.status === 'verified' && !!skill.uploadId) &&
+      !this.isSubmitting
+    );
   }
 
   togglePasswordVisibility(): void {
@@ -88,15 +133,21 @@ export class SignupComponent implements OnInit {
     return null;
   }
 
+  getExperienceErrorMessage(): string | null {
+    const control = this.mentorForm.get('yearsOfExperience');
+    if (!control || !control.touched) {
+      return null;
+    }
+    if (control.hasError('required') || control.hasError('min')) {
+      return 'Experience must be more than 5 years.';
+    }
+    return null;
+  }
+
   onBasicNext(): void {
     this.errorMessage = '';
     if (this.basicForm.invalid) {
       this.basicForm.markAllAsTouched();
-      return;
-    }
-
-    if (this.selectedRole === 'Mentor') {
-      this.submitRegistration([]);
       return;
     }
 
@@ -107,12 +158,20 @@ export class SignupComponent implements OnInit {
     this.step = 1;
     this.errorMessage = '';
     this.skillsError = '';
+    this.mentorSkillsError = '';
   }
 
   toggleSkillsDropdown(): void {
     this.skillsOpen = !this.skillsOpen;
     if (this.skillsOpen && !this.skillsLoaded) {
       this.loadSkills();
+    }
+  }
+
+  toggleMentorSkillsDropdown(): void {
+    this.mentorSkillsOpen = !this.mentorSkillsOpen;
+    if (this.mentorSkillsOpen && !this.mentorSkillsLoaded) {
+      this.loadMentorSkills();
     }
   }
 
@@ -135,6 +194,97 @@ export class SignupComponent implements OnInit {
     return this.selectedSkillIds.includes(skillId);
   }
 
+  isMentorSkillSelected(skillName: string): boolean {
+    return this.selectedMentorSkills.some(
+      (skill) => this.normalizeSkillKey(skill.name) === this.normalizeSkillKey(skillName)
+    );
+  }
+
+  toggleMentorCatalogSkill(skillName: string): void {
+    this.mentorSkillsError = '';
+    this.showCustomSkillInput = false;
+
+    if (this.isMentorSkillSelected(skillName)) {
+      this.removeMentorSkill(skillName);
+      return;
+    }
+
+    this.addMentorSkill(skillName, false);
+    this.mentorSkillsOpen = false;
+  }
+
+  onOtherSelected(): void {
+    this.mentorSkillsError = '';
+    this.showCustomSkillInput = true;
+    this.mentorSkillsOpen = false;
+  }
+
+  addCustomMentorSkill(): void {
+    this.mentorSkillsError = '';
+    const name = this.customSkillDraft.trim();
+    if (!name) {
+      this.mentorSkillsError = 'Enter a skill name.';
+      return;
+    }
+
+    if (this.normalizeSkillKey(name) === this.normalizeSkillKey(OTHER_OPTION)) {
+      this.mentorSkillsError = 'Enter a specific skill name.';
+      return;
+    }
+
+    if (!this.addMentorSkill(name, true)) {
+      return;
+    }
+
+    this.customSkillDraft = '';
+    this.showCustomSkillInput = false;
+  }
+
+  removeMentorSkill(skillName: string): void {
+    this.selectedMentorSkills = this.selectedMentorSkills.filter(
+      (skill) => this.normalizeSkillKey(skill.name) !== this.normalizeSkillKey(skillName)
+    );
+  }
+
+  onCertificateSelected(skillName: string, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    const skill = this.selectedMentorSkills.find(
+      (item) => this.normalizeSkillKey(item.name) === this.normalizeSkillKey(skillName)
+    );
+    if (!skill) {
+      return;
+    }
+
+    skill.status = 'verifying';
+    skill.message = '';
+    skill.fileName = file.name;
+    skill.uploadId = null;
+
+    this.authService
+      .verifyMentorCertificate(file, skill.name)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          skill.status = 'verified';
+          skill.uploadId = response.uploadId;
+          skill.message = '';
+        },
+        error: (error) => {
+          skill.status = 'error';
+          skill.uploadId = null;
+          const body = error.error as LoginErrorResponse | undefined;
+          skill.message = body?.message ?? 'Please upload the correct certificate.';
+        }
+      });
+  }
+
   onSkillsNext(): void {
     this.errorMessage = '';
     this.skillsError = '';
@@ -149,12 +299,67 @@ export class SignupComponent implements OnInit {
       return;
     }
 
-    this.submitRegistration(this.selectedSkillIds);
+    this.submitRegistration({
+      skillIds: this.selectedSkillIds
+    });
+  }
+
+  onMentorSubmit(): void {
+    this.errorMessage = '';
+    this.mentorSkillsError = '';
+    this.mentorForm.markAllAsTouched();
+
+    if (this.selectedMentorSkills.length < 1) {
+      this.mentorSkillsError = 'Select at least one skill.';
+      return;
+    }
+
+    if (!this.canSubmitMentor) {
+      return;
+    }
+
+    const years = this.mentorForm.get('yearsOfExperience')?.value;
+    this.submitRegistration({
+      skillIds: [],
+      skills: this.selectedMentorSkills.map((skill) => skill.name),
+      certificateUploadIds: this.selectedMentorSkills.map((skill) => skill.uploadId!),
+      yearsOfExperience: years
+    });
   }
 
   continueToDashboard(): void {
     this.showSuccessModal = false;
     void this.router.navigate(['/dashboard']);
+  }
+
+  private addMentorSkill(skillName: string, isCustom: boolean): boolean {
+    const normalized = skillName.trim().replace(/\s+/g, ' ');
+    if (!normalized) {
+      this.mentorSkillsError = 'Enter a skill name.';
+      return false;
+    }
+
+    if (this.isMentorSkillSelected(normalized)) {
+      this.mentorSkillsError = 'Skill selections must be unique.';
+      return false;
+    }
+
+    this.selectedMentorSkills = [
+      ...this.selectedMentorSkills,
+      {
+        name: normalized,
+        isCustom,
+        uploadId: null,
+        status: 'idle',
+        message: '',
+        fileName: ''
+      }
+    ];
+    return true;
+  }
+
+  private normalizeSkillKey(skillName: string): string {
+    return skillName.trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
   private loadSkills(): void {
@@ -173,7 +378,23 @@ export class SignupComponent implements OnInit {
       });
   }
 
-  private submitRegistration(skillIds: number[]): void {
+  private loadMentorSkills(): void {
+    this.authService
+      .getMentorSkills()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (skills) => {
+          this.mentorSkills = skills;
+          this.mentorSkillsLoaded = true;
+        },
+        error: () => {
+          this.mentorSkillsError = 'Could not load skills. Please try again.';
+          this.mentorSkillsOpen = false;
+        }
+      });
+  }
+
+  private submitRegistration(extra: Partial<RegisterRequest>): void {
     const { name, email, password, role } = this.basicForm.getRawValue();
     this.isSubmitting = true;
     this.errorMessage = '';
@@ -184,7 +405,10 @@ export class SignupComponent implements OnInit {
         email: email ?? '',
         password: password ?? '',
         role: (role as SignupRole) ?? 'Mentee',
-        skillIds
+        skillIds: extra.skillIds ?? [],
+        skills: extra.skills,
+        certificateUploadIds: extra.certificateUploadIds,
+        yearsOfExperience: extra.yearsOfExperience
       })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
