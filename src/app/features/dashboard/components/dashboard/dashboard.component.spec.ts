@@ -14,8 +14,8 @@ describe('DashboardComponent', () => {
 
   const profile: UserProfile = {
     userId: 1,
-    email: 'demo@mentormentee.com',
-    fullName: 'Demo User'
+    email: 'test@example.com',
+    fullName: 'Test User'
   };
 
   beforeEach(async () => {
@@ -45,8 +45,8 @@ describe('DashboardComponent', () => {
     fixture.detectChanges();
 
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Demo User');
-    expect(element.textContent).toContain('demo@mentormentee.com');
+    expect(element.textContent).toContain('Test User');
+    expect(element.textContent).toContain('test@example.com');
     expect(authService.handleUnauthorized).not.toHaveBeenCalled();
   });
 

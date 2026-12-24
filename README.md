@@ -19,10 +19,7 @@ dotnet run --project MentorMenteePlatform.API/MentorMenteePlatform.API.csproj --
 
 The API listens at **`http://localhost:5203`**. Swagger UI: **`http://localhost:5203/swagger`**.
 
-Configure SQL Server in `MentorMenteePlatform.API/appsettings.Development.json`. Set the JWT signing key locally (not in git)—see **`Mentor Mentee Backend/README.md`** (`dotnet user-secrets set "Jwt:Key" "..."`). Development seeding creates a demo user:
-
-- **Email:** `demo@mentormentee.com`
-- **Password:** `Password123!`
+Configure SQL Server in `MentorMenteePlatform.API/appsettings.Development.json`. Set the JWT signing key locally (not in git)—see **`Mentor Mentee Backend/README.md`** (`dotnet user-secrets set "Jwt:Key" "..."`). Create a user via the Sign Up flow (no demo login is seeded).
 
 Run API unit tests:
 

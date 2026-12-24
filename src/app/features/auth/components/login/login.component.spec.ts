@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LoginComponent } from './login.component';
@@ -9,23 +9,20 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let component: LoginComponent;
   let authService: jasmine.SpyObj<AuthService>;
-  let router: jasmine.SpyObj<Router>;
+  let router: Router;
 
   beforeEach(async () => {
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
-    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
-    router.navigate.and.returnValue(Promise.resolve(true));
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
-      providers: [
-        { provide: AuthService, useValue: authService },
-        { provide: Router, useValue: router }
-      ]
+      providers: [provideRouter([]), { provide: AuthService, useValue: authService }]
     }).compileComponents();
 
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
+    router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
     localStorage.clear();
   });
 
@@ -35,30 +32,30 @@ describe('LoginComponent', () => {
 
   it('stores token via AuthService and navigates to /dashboard when login returns success and token', () => {
     authService.login.and.returnValue(
-      of({ userId: 1, email: 'demo@mentormentee.com', fullName: 'Demo', token: 'jwt' })
+      of({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: 'jwt' })
     );
 
     component.loginForm.setValue({
-      email: 'demo@mentormentee.com',
-      password: 'Password123!'
+      email: 'test@example.com',
+      password: 'test-password'
     });
     component.onSubmit();
 
     expect(authService.login).toHaveBeenCalledWith({
-      email: 'demo@mentormentee.com',
-      password: 'Password123!'
+      email: 'test@example.com',
+      password: 'test-password'
     });
     expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
   });
 
   it('does not navigate to /dashboard when login succeeds without a token', () => {
     authService.login.and.returnValue(
-      of({ userId: 1, email: 'demo@mentormentee.com', fullName: 'Demo', token: '' })
+      of({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: '' })
     );
 
     component.loginForm.setValue({
-      email: 'demo@mentormentee.com',
-      password: 'Password123!'
+      email: 'test@example.com',
+      password: 'test-password'
     });
     component.onSubmit();
 
@@ -79,7 +76,7 @@ describe('LoginComponent', () => {
     );
 
     component.loginForm.setValue({
-      email: 'demo@mentormentee.com',
+      email: 'test@example.com',
       password: 'wrong'
     });
     component.onSubmit();
@@ -100,8 +97,8 @@ describe('LoginComponent', () => {
     );
 
     component.loginForm.setValue({
-      email: 'demo@mentormentee.com',
-      password: 'Password123!'
+      email: 'test@example.com',
+      password: 'test-password'
     });
     component.onSubmit();
 
@@ -120,6 +117,11 @@ describe('LoginComponent', () => {
     expect(authService.login).not.toHaveBeenCalled();
     expect(component.loginForm.get('email')?.touched).toBeTrue();
     expect(component.loginForm.get('password')?.touched).toBeTrue();
+  });
+
+  it('does not prefill email or password on the login form', () => {
+    fixture.detectChanges();
+    expect(component.loginForm.getRawValue()).toEqual({ email: '', password: '' });
   });
 
   it('associates visible labels with email and password inputs', () => {
