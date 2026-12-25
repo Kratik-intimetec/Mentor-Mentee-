@@ -28,7 +28,6 @@ export const MenteeUiConstants = {
   profileTitle: 'My Profile',
   profileName: 'Name',
   profileEmail: 'Email',
-  profileRole: 'Role',
   profileSkills: 'Skills',
   editSkills: 'Edit skills',
   save: 'Save',

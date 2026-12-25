@@ -27,7 +27,6 @@ export interface MenteeProfile {
   userId: number;
   name: string;
   email: string;
-  role: string;
   skills: Skill[];
 }
 

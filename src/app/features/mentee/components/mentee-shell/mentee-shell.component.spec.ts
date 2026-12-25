@@ -11,14 +11,14 @@ describe('MenteeShellComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['logout']);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', ['logout', 'getRole']);
+    authService.getRole.and.returnValue('Mentee');
     const menteeApi = jasmine.createSpyObj<MenteeApiService>('MenteeApiService', ['getProfile']);
     menteeApi.getProfile.and.returnValue(
       of({
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
-        role: 'Mentee',
         skills: [{ id: 1, name: 'Python' }]
       })
     );

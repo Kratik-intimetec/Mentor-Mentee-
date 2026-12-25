@@ -27,18 +27,18 @@ export class MenteeShellComponent implements OnInit {
   sidebarOpen = true;
 
   ngOnInit(): void {
+    this.roleLabel = this.authService.getRole() ?? 'Mentee';
+
     this.menteeApi
       .getProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (profile) => {
           this.displayName = profile.name;
-          this.roleLabel = profile.role;
           this.initials = getInitials(profile.name);
         },
         error: () => {
           this.displayName = '';
-          this.roleLabel = 'Mentee';
           this.initials = '?';
         }
       });

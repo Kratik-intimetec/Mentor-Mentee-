@@ -5,10 +5,12 @@ import { homeRedirectGuard } from './core/guards/home-redirect.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { LoginComponent } from './features/auth/components/login/login.component';
 import { SignupComponent } from './features/auth/components/signup/signup.component';
-import { DashboardComponent } from './features/dashboard/components/dashboard/dashboard.component';
 import { MenteeDashboardComponent } from './features/mentee/components/mentee-dashboard/mentee-dashboard.component';
 import { MenteeProfileComponent } from './features/mentee/components/mentee-profile/mentee-profile.component';
 import { MenteeShellComponent } from './features/mentee/components/mentee-shell/mentee-shell.component';
+import { MentorDashboardComponent } from './features/mentor/components/mentor-dashboard/mentor-dashboard.component';
+import { MentorProfileComponent } from './features/mentor/components/mentor-profile/mentor-profile.component';
+import { MentorShellComponent } from './features/mentor/components/mentor-shell/mentor-shell.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'login' },
@@ -27,9 +29,11 @@ export const routes: Routes = [
   {
     path: 'mentor',
     canActivate: [authGuard, roleGuard('Mentor')],
+    component: MentorShellComponent,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
-      { path: 'dashboard', component: DashboardComponent }
+      { path: 'dashboard', component: MentorDashboardComponent },
+      { path: 'profile', component: MentorProfileComponent }
     ]
   },
   {

@@ -26,7 +26,6 @@ describe('MenteeProfileComponent', () => {
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
-        role: 'Mentee',
         skills: [{ id: 1, name: 'Python' }]
       })
     );
@@ -56,6 +55,7 @@ describe('MenteeProfileComponent', () => {
     expect(text).toContain('Yash Mentee');
     expect(text).toContain('yash@example.com');
     expect(text).toContain('Python');
+    expect(text).not.toContain('Role');
     expect(component.editing).toBeFalse();
   });
 
@@ -74,7 +74,6 @@ describe('MenteeProfileComponent', () => {
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
-        role: 'Mentee',
         skills: [
           { id: 1, name: 'Python' },
           { id: 2, name: 'Java' }
