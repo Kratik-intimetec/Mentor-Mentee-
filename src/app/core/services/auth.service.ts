@@ -14,7 +14,7 @@ import {
 import { RegisterRequest } from '../../features/auth/models/register-request';
 import { Skill } from '../../features/auth/models/skill';
 import { UserProfile } from '../models/user-profile';
-import { getTokenPurpose, isJwtExpired } from '../utils/jwt.utils';
+import { getTokenPurpose, getTokenRole, isJwtExpired } from '../utils/jwt.utils';
 
 const TOKEN_KEY = 'access_token';
 
@@ -119,6 +119,22 @@ export class AuthService {
   hasQuizSession(): boolean {
     const token = this.getActiveToken();
     return !!token && getTokenPurpose(token) === 'quiz';
+  }
+
+  getRole(): 'Mentor' | 'Mentee' | null {
+    const token = this.getActiveToken();
+    return token ? getTokenRole(token) : null;
+  }
+
+  getHomeRoute(): string {
+    const role = this.getRole();
+    if (role === 'Mentor') {
+      return '/mentor/dashboard';
+    }
+    if (role === 'Mentee') {
+      return '/mentee/dashboard';
+    }
+    return '/login';
   }
 
   private storeTokenIfPresent(response: LoginResponse): void {

@@ -1,14 +1,41 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
+import { homeRedirectGuard } from './core/guards/home-redirect.guard';
+import { roleGuard } from './core/guards/role.guard';
 import { LoginComponent } from './features/auth/components/login/login.component';
 import { SignupComponent } from './features/auth/components/signup/signup.component';
 import { DashboardComponent } from './features/dashboard/components/dashboard/dashboard.component';
+import { MenteeDashboardComponent } from './features/mentee/components/mentee-dashboard/mentee-dashboard.component';
+import { MenteeProfileComponent } from './features/mentee/components/mentee-profile/mentee-profile.component';
+import { MenteeShellComponent } from './features/mentee/components/mentee-shell/mentee-shell.component';
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'signup', component: SignupComponent, canActivate: [guestGuard] },
-  { path: 'dashboard', component: DashboardComponent, canActivate: [authGuard] },
-  { path: '**', redirectTo: 'dashboard' }
+  {
+    path: 'mentee',
+    canActivate: [authGuard, roleGuard('Mentee')],
+    component: MenteeShellComponent,
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', component: MenteeDashboardComponent },
+      { path: 'profile', component: MenteeProfileComponent }
+    ]
+  },
+  {
+    path: 'mentor',
+    canActivate: [authGuard, roleGuard('Mentor')],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', component: DashboardComponent }
+    ]
+  },
+  {
+    path: 'dashboard',
+    canActivate: [homeRedirectGuard],
+    component: LoginComponent
+  },
+  { path: '**', redirectTo: 'login' }
 ];

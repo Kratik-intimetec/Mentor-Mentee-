@@ -48,7 +48,7 @@ export class LoginComponent {
       next: (response) => {
         this.isSubmitting = false;
         if (response.token) {
-          void this.router.navigate(['/dashboard']);
+          void this.router.navigate([this.authService.getHomeRoute()]);
           return;
         }
         this.errorMessage = 'Login succeeded but no authentication token was returned.';

@@ -1,0 +1,135 @@
+<section class="dashboard">
+  <header class="welcome">
+    @if (summaryState === 'ready' && summary) {
+      <h1>
+        {{ ui.welcomePrefix }} {{ firstName(summary.name) }}{{ ui.welcomeSuffix }}
+        <span class="wave" aria-hidden="true">👋</span>
+      </h1>
+    } @else if (summaryState === 'loading') {
+      <h1>{{ ui.loading }}</h1>
+    } @else {
+      <h1>Welcome</h1>
+      <p class="section-error">{{ summaryError }}</p>
+      <button type="button" class="link-btn" (click)="loadSummary()">{{ ui.retry }}</button>
+    }
+    <p class="subtitle">{{ ui.welcomeSubtitle }}</p>
+  </header>
+
+  <div class="summary-row">
+    <article class="summary-card">
+      <div class="summary-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+          <path d="M3 10h18M8 3v4M16 3v4"></path>
+        </svg>
+      </div>
+      <div class="summary-copy">
+        <p class="label">{{ ui.cardUpcomingSessions }}</p>
+        @if (summaryState === 'ready' && summary) {
+          <p class="value">{{ summary.upcomingSessionCount }}</p>
+        } @else if (summaryState === 'loading') {
+          <p class="value muted">…</p>
+        } @else {
+          <p class="value muted">—</p>
+        }
+      </div>
+      <span class="chevron" aria-hidden="true">›</span>
+    </article>
+
+    <article class="summary-card">
+      <div class="summary-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="9" cy="8" r="3"></circle>
+          <circle cx="16" cy="9" r="2.5"></circle>
+          <path d="M3 19c1.2-3 3.2-4.5 6-4.5S13.8 16 15 19"></path>
+        </svg>
+      </div>
+      <div class="summary-copy">
+        <p class="label">{{ ui.cardYourMentor }}</p>
+        @if (summaryState === 'ready' && summary) {
+          <p class="value">{{ summary.currentMentorName || ui.noMentorAssigned }}</p>
+        } @else if (summaryState === 'loading') {
+          <p class="value muted">…</p>
+        } @else {
+          <p class="value muted">—</p>
+        }
+      </div>
+      <span class="chevron" aria-hidden="true">›</span>
+    </article>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <span class="panel-icon" aria-hidden="true">💡</span>
+          {{ ui.recommendedMentorsTitle }}
+        </h2>
+        <button type="button" class="view-all" disabled>{{ ui.viewAll }} →</button>
+      </div>
+
+      @if (mentorsState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (mentorsState === 'error') {
+        <p class="section-error">{{ mentorsError }}</p>
+        <button type="button" class="link-btn" (click)="loadMentors()">{{ ui.retry }}</button>
+      } @else if (mentors.length === 0) {
+        <p class="empty">{{ ui.noRecommendedMentors }}</p>
+      } @else {
+        <ul class="mentor-list">
+          @for (mentor of mentors; track mentor.userId) {
+            <li class="mentor-card">
+              <div class="mentor-avatar" aria-hidden="true">{{ getInitials(mentor.name) }}</div>
+              <div class="mentor-body">
+                <p class="mentor-name">{{ mentor.name }}</p>
+                <p class="mentor-meta">{{ mentorMeta(mentor) }}</p>
+              </div>
+              <button type="button" class="outline-btn" disabled>{{ ui.viewProfile }}</button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>
+          <span class="panel-icon" aria-hidden="true">📅</span>
+          {{ ui.upcomingSessionsTitle }}
+        </h2>
+        <button type="button" class="view-all" disabled>{{ ui.viewAll }} →</button>
+      </div>
+
+      @if (sessionsState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (sessionsState === 'error') {
+        <p class="section-error">{{ sessionsError }}</p>
+        <button type="button" class="link-btn" (click)="loadSessions()">{{ ui.retry }}</button>
+      } @else if (sessions.length === 0) {
+        <p class="empty">{{ ui.noUpcomingSessions }}</p>
+      } @else {
+        <ul class="session-list">
+          @for (session of sessions; track session.id) {
+            <li class="session-card">
+              <div class="session-top">
+                <span class="session-badge" aria-hidden="true">🎥</span>
+                <div>
+                  <p class="session-title">{{ session.title }}</p>
+                  <p class="session-time">
+                    {{ formatSessionLocal(session.startsAtUtc, session.durationMinutes) }}
+                  </p>
+                  <p class="session-with">{{ ui.withPrefix }} {{ session.mentorName }}</p>
+                </div>
+              </div>
+              @if (session.meetingLink) {
+                <a class="join-btn" [href]="session.meetingLink" target="_blank" rel="noopener noreferrer">
+                  {{ ui.joinMeeting }}
+                </a>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</section>

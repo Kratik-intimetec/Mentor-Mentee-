@@ -1,4 +1,4 @@
-import { createJwtWithExpiry, decodeJwtPayload, isJwtExpired } from './jwt.utils';
+import { createJwtWithExpiry, decodeJwtPayload, getTokenRole, isJwtExpired } from './jwt.utils';
 
 function base64UrlEncode(value: string): string {
   return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -46,5 +46,10 @@ describe('jwt.utils', () => {
     expect(payload).not.toBeNull();
     expect(payload?.exp).toBe(exp);
     expect(isJwtExpired(token)).toBeFalse();
+  });
+
+  it('reads Mentor/Mentee role from the JWT role claim', () => {
+    const token = createJwtWithExpiry(Math.floor(Date.now() / 1000) + 3600, 'access', 'Mentee');
+    expect(getTokenRole(token)).toBe('Mentee');
   });
 });

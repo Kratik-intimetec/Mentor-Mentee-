@@ -19,8 +19,10 @@ describe('SignupComponent', () => {
       'verifyMentorCertificate',
       'createOrGetMentorQuiz',
       'submitMentorQuiz',
-      'deleteFailedMentorRegistration'
+      'deleteFailedMentorRegistration',
+      'getHomeRoute'
     ]);
+    authService.getHomeRoute.and.returnValue('/mentee/dashboard');
     authService.getSkills.and.returnValue(
       of([
         { id: 1, name: 'Python' },
@@ -264,9 +266,9 @@ describe('SignupComponent', () => {
     expect(authService.deleteFailedMentorRegistration).not.toHaveBeenCalled();
   });
 
-  it('navigates to dashboard when Continue is clicked', () => {
+  it('navigates to mentee dashboard when Continue is clicked', () => {
     component.showSuccessModal = true;
     component.continueToDashboard();
-    expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(router.navigate).toHaveBeenCalledWith(['/mentee/dashboard']);
   });
 });

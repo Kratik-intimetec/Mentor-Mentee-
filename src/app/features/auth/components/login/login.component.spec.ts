@@ -12,7 +12,8 @@ describe('LoginComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['login']);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'getHomeRoute']);
+    authService.getHomeRoute.and.returnValue('/mentee/dashboard');
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],
@@ -30,7 +31,7 @@ describe('LoginComponent', () => {
     localStorage.clear();
   });
 
-  it('stores token via AuthService and navigates to /dashboard when login returns success and token', () => {
+  it('stores token via AuthService and navigates to role home when login returns success and token', () => {
     authService.login.and.returnValue(
       of({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: 'jwt' })
     );
@@ -45,10 +46,10 @@ describe('LoginComponent', () => {
       email: 'test@example.com',
       password: 'test-password'
     });
-    expect(router.navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(router.navigate).toHaveBeenCalledWith(['/mentee/dashboard']);
   });
 
-  it('does not navigate to /dashboard when login succeeds without a token', () => {
+  it('does not navigate to home when login succeeds without a token', () => {
     authService.login.and.returnValue(
       of({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: '' })
     );

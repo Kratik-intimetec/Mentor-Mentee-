@@ -407,7 +407,7 @@ export class SignupComponent implements OnInit {
 
   continueToDashboard(): void {
     this.showSuccessModal = false;
-    void this.router.navigate(['/dashboard']);
+    void this.router.navigate([this.authService.getHomeRoute()]);
   }
 
   private addMentorSkill(skillName: string, isCustom: boolean): boolean {
