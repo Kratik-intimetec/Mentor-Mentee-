@@ -418,6 +418,35 @@ h1 {
   margin-top: 0.5rem;
 }
 
+.quiz-question {
+  margin: 0.9rem 0 1.1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #ece8f8;
+}
+
+.quiz-skill {
+  display: block;
+  color: #8b87a0;
+  margin: 0 0 0.55rem;
+}
+
+.quiz-options {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.quiz-result {
+  text-align: center;
+  margin-top: 1rem;
+}
+
+.quiz-score {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #2d2940;
+  margin: 0 0 0.75rem;
+}
+
 @media (max-width: 560px) {
   .role-grid {
     grid-template-columns: 1fr;

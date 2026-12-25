@@ -4,12 +4,14 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { LoginErrorResponse } from '../../models/login-error-response';
+import { QuizQuestion } from '../../models/mentor-quiz';
 import { RegisterRequest } from '../../models/register-request';
 import { Skill } from '../../models/skill';
 
-type SignupStep = 1 | 2;
+type SignupStep = 1 | 2 | 3;
 type SignupRole = 'Mentor' | 'Mentee';
 type CertificateStatus = 'idle' | 'verifying' | 'verified' | 'error';
+type QuizPhase = 'loading' | 'ready' | 'result' | 'error';
 
 interface MentorSkillSelection {
   name: string;
@@ -58,6 +60,15 @@ export class SignupComponent implements OnInit {
   showPassword = false;
   showSuccessModal = false;
 
+  quizPhase: QuizPhase = 'loading';
+  quizQuestions: QuizQuestion[] = [];
+  quizAnswers: Record<number, string> = {};
+  quizScore: number | null = null;
+  quizPassed = false;
+  quizMessage = '';
+  quizError = '';
+  isClosingRegistration = false;
+
   basicForm = this.formBuilder.group({
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
@@ -102,6 +113,15 @@ export class SignupComponent implements OnInit {
       experienceValid &&
       this.selectedMentorSkills.length >= 1 &&
       this.selectedMentorSkills.every((skill) => skill.status === 'verified' && !!skill.uploadId) &&
+      !this.isSubmitting
+    );
+  }
+
+  get canSubmitQuiz(): boolean {
+    return (
+      this.quizPhase === 'ready' &&
+      this.quizQuestions.length > 0 &&
+      this.quizQuestions.every((q) => !!this.quizAnswers[q.id]) &&
       !this.isSubmitting
     );
   }
@@ -327,6 +347,64 @@ export class SignupComponent implements OnInit {
     });
   }
 
+  selectQuizAnswer(questionId: number, option: string): void {
+    this.quizAnswers = { ...this.quizAnswers, [questionId]: option };
+  }
+
+  onQuizSubmit(): void {
+    if (!this.canSubmitQuiz) {
+      return;
+    }
+
+    this.isSubmitting = true;
+    this.quizError = '';
+    this.authService
+      .submitMentorQuiz({
+        answers: this.quizQuestions.map((q) => ({
+          questionId: q.id,
+          selectedOption: this.quizAnswers[q.id]
+        }))
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.isSubmitting = false;
+          this.quizPhase = 'result';
+          this.quizScore = result.percentage;
+          this.quizPassed = result.passed;
+          this.quizMessage = result.message;
+        },
+        error: (error) => {
+          this.isSubmitting = false;
+          const body = error.error as LoginErrorResponse | undefined;
+          this.quizError = body?.message ?? 'Could not submit the quiz. Please try again.';
+        }
+      });
+  }
+
+  retryLoadQuiz(): void {
+    this.loadQuiz();
+  }
+
+  closeFailedRegistration(): void {
+    this.isClosingRegistration = true;
+    this.quizError = '';
+    this.authService
+      .deleteFailedMentorRegistration()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isClosingRegistration = false;
+          void this.router.navigate(['/login']);
+        },
+        error: (error) => {
+          this.isClosingRegistration = false;
+          const body = error.error as LoginErrorResponse | undefined;
+          this.quizError = body?.message ?? 'Could not delete your registration. Please try again.';
+        }
+      });
+  }
+
   continueToDashboard(): void {
     this.showSuccessModal = false;
     void this.router.navigate(['/dashboard']);
@@ -394,6 +472,26 @@ export class SignupComponent implements OnInit {
       });
   }
 
+  private loadQuiz(): void {
+    this.quizPhase = 'loading';
+    this.quizError = '';
+    this.authService
+      .createOrGetMentorQuiz()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (quiz) => {
+          this.quizQuestions = quiz.questions;
+          this.quizAnswers = {};
+          this.quizPhase = 'ready';
+        },
+        error: (error) => {
+          const body = error.error as LoginErrorResponse | undefined;
+          this.quizPhase = 'error';
+          this.quizError = body?.message ?? 'Unable to create the quiz. Please try again.';
+        }
+      });
+  }
+
   private submitRegistration(extra: Partial<RegisterRequest>): void {
     const { name, email, password, role } = this.basicForm.getRawValue();
     this.isSubmitting = true;
@@ -418,6 +516,13 @@ export class SignupComponent implements OnInit {
             this.errorMessage = 'Account created but no authentication token was returned.';
             return;
           }
+
+          if ((role as SignupRole) === 'Mentor' || response.tokenPurpose === 'quiz') {
+            this.step = 3;
+            this.loadQuiz();
+            return;
+          }
+
           this.showSuccessModal = true;
         },
         error: (error) => {

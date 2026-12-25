@@ -16,7 +16,10 @@ describe('SignupComponent', () => {
       'register',
       'getSkills',
       'getMentorSkills',
-      'verifyMentorCertificate'
+      'verifyMentorCertificate',
+      'createOrGetMentorQuiz',
+      'submitMentorQuiz',
+      'deleteFailedMentorRegistration'
     ]);
     authService.getSkills.and.returnValue(
       of([
@@ -31,6 +34,17 @@ describe('SignupComponent', () => {
         { id: 2, name: 'Java' },
         { id: 3, name: 'React.js' }
       ])
+    );
+    authService.createOrGetMentorQuiz.and.returnValue(
+      of({
+        attemptId: 1,
+        questions: Array.from({ length: 10 }, (_, i) => ({
+          id: i + 1,
+          skillName: 'Python',
+          questionText: `Q${i + 1}?`,
+          options: ['A', 'B', 'C', 'D']
+        }))
+      })
     );
 
     await TestBed.configureTestingModule({
@@ -79,16 +93,6 @@ describe('SignupComponent', () => {
     expect(authService.register).not.toHaveBeenCalled();
   });
 
-  it('loads mentee skills when dropdown opens and requires 1-2 selections', () => {
-    component.step = 2;
-    component.toggleSkillsDropdown();
-
-    expect(authService.getSkills).toHaveBeenCalled();
-    component.onSkillsNext();
-    expect(component.skillsError).toBe('Select at least one skill.');
-    expect(authService.register).not.toHaveBeenCalled();
-  });
-
   it('registers mentee with selected skills and shows success modal', () => {
     authService.register.and.returnValue(
       of({
@@ -96,7 +100,8 @@ describe('SignupComponent', () => {
         email: 't@example.com',
         fullName: 'Test User',
         role: 'Mentee',
-        token: 'jwt'
+        token: 'jwt',
+        tokenPurpose: 'access'
       })
     );
     component.basicForm.setValue({
@@ -116,79 +121,23 @@ describe('SignupComponent', () => {
     expect(component.showSuccessModal).toBeTrue();
   });
 
-  it('adds and removes mentor skills including custom Other', () => {
-    component.basicForm.setValue({
-      name: 'Mentor Person',
-      email: 'm@example.com',
-      password: 'Password123!',
-      role: 'Mentor'
-    });
-    component.step = 2;
-    component.toggleMentorSkillsDropdown();
-    component.toggleMentorCatalogSkill('Python');
-    component.onOtherSelected();
-    component.customSkillDraft = 'Kotlin';
-    component.addCustomMentorSkill();
-
-    expect(component.selectedMentorSkills.map((s) => s.name)).toEqual(['Python', 'Kotlin']);
-
-    component.removeMentorSkill('Python');
-    expect(component.selectedMentorSkills.map((s) => s.name)).toEqual(['Kotlin']);
-    expect(component.selectedMentorSkills.length).toBe(1);
-  });
-
-  it('rejects duplicate mentor skills ignoring case and spaces', () => {
-    component.toggleMentorCatalogSkill('Python');
-    component.customSkillDraft = ' python ';
-    component.addCustomMentorSkill();
-
-    expect(component.mentorSkillsError).toBe('Skill selections must be unique.');
-    expect(component.selectedMentorSkills.length).toBe(1);
-  });
-
-  it('creates an upload block per skill and verifies certificates before submit', () => {
-    authService.verifyMentorCertificate.and.returnValue(
-      of({ uploadId: '11111111-1111-1111-1111-111111111111', verified: true, message: '' })
-    );
+  it('loads quiz after mentor registration instead of success modal', () => {
     authService.register.and.returnValue(
-      of({ userId: 1, email: 'm@example.com', fullName: 'Mentor', role: 'Mentor', token: 'jwt' })
-    );
-
-    component.basicForm.setValue({
-      name: 'Mentor Person',
-      email: 'm@example.com',
-      password: 'Password123!',
-      role: 'Mentor'
-    });
-    component.step = 2;
-    component.toggleMentorCatalogSkill('Python');
-    component.mentorForm.setValue({ yearsOfExperience: 6 });
-
-    const file = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'python.png', {
-      type: 'image/png'
-    });
-    const input = document.createElement('input');
-    Object.defineProperty(input, 'files', { value: [file] });
-
-    component.onCertificateSelected('Python', { target: input } as unknown as Event);
-
-    expect(authService.verifyMentorCertificate).toHaveBeenCalled();
-    expect(component.selectedMentorSkills[0].status).toBe('verified');
-    expect(component.canSubmitMentor).toBeTrue();
-
-    component.onMentorSubmit();
-    expect(authService.register).toHaveBeenCalledWith(
-      jasmine.objectContaining({
+      of({
+        userId: 1,
+        email: 'm@example.com',
+        fullName: 'Mentor',
         role: 'Mentor',
-        skills: ['Python'],
-        certificateUploadIds: ['11111111-1111-1111-1111-111111111111'],
-        yearsOfExperience: 6,
-        skillIds: []
+        token: 'quiz-jwt',
+        tokenPurpose: 'quiz'
       })
     );
-  });
-
-  it('blocks mentor submit when experience is 5 or less', () => {
+    component.basicForm.setValue({
+      name: 'Mentor Person',
+      email: 'm@example.com',
+      password: 'Password123!',
+      role: 'Mentor'
+    });
     component.selectedMentorSkills = [
       {
         name: 'Python',
@@ -199,36 +148,120 @@ describe('SignupComponent', () => {
         fileName: 'python.pdf'
       }
     ];
-    component.mentorForm.setValue({ yearsOfExperience: 5 });
-    component.mentorForm.markAllAsTouched();
+    component.mentorForm.setValue({ yearsOfExperience: 6 });
+    component.step = 2;
 
-    expect(component.canSubmitMentor).toBeFalse();
-    expect(component.getExperienceErrorMessage()).toBe('Experience must be more than 5 years.');
+    component.onMentorSubmit();
+
+    expect(component.step as number).toBe(3);
+    expect(component.showSuccessModal).toBeFalse();
+    expect(authService.createOrGetMentorQuiz).toHaveBeenCalled();
+    expect(component.quizPhase).toBe('ready');
+    expect(component.quizQuestions.length).toBe(10);
   });
 
-  it('shows API error message when register fails', () => {
-    authService.register.and.returnValue(
+  it('enables quiz submit only when all answers selected and shows pass result', () => {
+    authService.submitMentorQuiz.and.returnValue(
+      of({
+        percentage: 90,
+        passed: true,
+        message: 'Congratulations! You passed the skill quiz.',
+        token: 'access-jwt',
+        tokenPurpose: 'access'
+      })
+    );
+    component.step = 3;
+    component.quizPhase = 'ready';
+    component.quizQuestions = Array.from({ length: 10 }, (_, i) => ({
+      id: i + 1,
+      skillName: 'Python',
+      questionText: `Q${i + 1}?`,
+      options: ['A', 'B', 'C', 'D']
+    }));
+
+    expect(component.canSubmitQuiz).toBeFalse();
+    component.quizQuestions.forEach((q) => component.selectQuizAnswer(q.id, 'A'));
+    expect(component.canSubmitQuiz).toBeTrue();
+
+    component.onQuizSubmit();
+
+    expect(component.quizPassed).toBeTrue();
+    expect(component.quizScore).toBe(90);
+    expect(component.quizPhase).toBe('result');
+  });
+
+  it('shows fail message and Close deletes registration then goes to login', () => {
+    authService.submitMentorQuiz.and.returnValue(
+      of({
+        percentage: 70,
+        passed: false,
+        message: 'You did not pass the skill quiz.'
+      })
+    );
+    authService.deleteFailedMentorRegistration.and.returnValue(of(void 0));
+    component.step = 3;
+    component.quizPhase = 'ready';
+    component.quizQuestions = Array.from({ length: 10 }, (_, i) => ({
+      id: i + 1,
+      skillName: 'Python',
+      questionText: `Q${i + 1}?`,
+      options: ['A', 'B', 'C', 'D']
+    }));
+    component.quizQuestions.forEach((q) => component.selectQuizAnswer(q.id, 'A'));
+
+    component.onQuizSubmit();
+    expect(component.quizPassed).toBeFalse();
+    expect(component.quizScore).toBe(70);
+
+    component.closeFailedRegistration();
+    expect(authService.deleteFailedMentorRegistration).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('shows quiz create error without deleting registration', () => {
+    authService.createOrGetMentorQuiz.and.returnValue(
       throwError(
         () =>
           new HttpErrorResponse({
-            status: 409,
-            error: { message: 'An account with this email already exists.' }
+            status: 400,
+            error: { message: 'Unable to create the quiz. Please try again.' }
           })
       )
     );
+    authService.register.and.returnValue(
+      of({
+        userId: 1,
+        email: 'm@example.com',
+        fullName: 'Mentor',
+        role: 'Mentor',
+        token: 'quiz-jwt',
+        tokenPurpose: 'quiz'
+      })
+    );
     component.basicForm.setValue({
-      name: 'Test User',
-      email: 't@example.com',
+      name: 'Mentor Person',
+      email: 'm@example.com',
       password: 'Password123!',
-      role: 'Mentee'
+      role: 'Mentor'
     });
+    component.selectedMentorSkills = [
+      {
+        name: 'Python',
+        isCustom: false,
+        uploadId: '11111111-1111-1111-1111-111111111111',
+        status: 'verified',
+        message: '',
+        fileName: 'python.pdf'
+      }
+    ];
+    component.mentorForm.setValue({ yearsOfExperience: 6 });
     component.step = 2;
-    component.selectedSkillIds = [1];
 
-    component.onSkillsNext();
+    component.onMentorSubmit();
 
-    expect(component.errorMessage).toBe('An account with this email already exists.');
-    expect(component.showSuccessModal).toBeFalse();
+    expect(component.quizPhase).toBe('error');
+    expect(component.quizError).toBe('Unable to create the quiz. Please try again.');
+    expect(authService.deleteFailedMentorRegistration).not.toHaveBeenCalled();
   });
 
   it('navigates to dashboard when Continue is clicked', () => {

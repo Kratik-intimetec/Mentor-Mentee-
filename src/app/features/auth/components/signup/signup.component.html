@@ -20,13 +20,13 @@
         <span class="step-dot">{{ step > 1 ? '✓' : '1' }}</span>
         <span class="step-label">Basic Details</span>
       </li>
-      <li [class.active]="step === 2" [class.complete]="showSuccessModal">
-        <span class="step-dot">2</span>
+      <li [class.active]="step === 2" [class.complete]="step > 2 || showSuccessModal">
+        <span class="step-dot">{{ step > 2 || showSuccessModal ? '✓' : '2' }}</span>
         <span class="step-label">{{ selectedRole === 'Mentee' ? 'Skills' : 'Skills & Experience' }}</span>
       </li>
-      <li [class.active]="showSuccessModal">
+      <li [class.active]="step === 3 || showSuccessModal" [class.complete]="showSuccessModal || quizPassed">
         <span class="step-dot">3</span>
-        <span class="step-label">Complete</span>
+        <span class="step-label">{{ selectedRole === 'Mentor' ? 'Skill Quiz' : 'Complete' }}</span>
       </li>
     </ol>
 
@@ -287,10 +287,77 @@
       </form>
     }
 
-    <p class="login-hint">
-      Already have an account?
-      <a routerLink="/login" class="link-button">Log In</a>
-    </p>
+    @if (step === 3 && selectedRole === 'Mentor') {
+      <h1>Skill Quiz</h1>
+      <p class="subtitle">Answer all questions to complete mentor onboarding</p>
+
+      @if (quizPhase === 'loading') {
+        <p class="field-hint">Creating your quiz...</p>
+      }
+
+      @if (quizPhase === 'error') {
+        <div class="alert alert-error">{{ quizError }}</div>
+        <button type="button" class="btn-primary" (click)="retryLoadQuiz()">Try again</button>
+      }
+
+      @if (quizPhase === 'ready') {
+        @for (question of quizQuestions; track question.id; let i = $index) {
+          <div class="quiz-question">
+            <p class="certificate-label">{{ i + 1 }}. {{ question.questionText }}</p>
+            <small class="quiz-skill">Skill: {{ question.skillName }}</small>
+            <div class="quiz-options">
+              @for (option of question.options; track option) {
+                <button
+                  type="button"
+                  class="skill-option"
+                  [class.selected]="quizAnswers[question.id] === option"
+                  (click)="selectQuizAnswer(question.id, option)"
+                >
+                  {{ option }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (quizError) {
+          <div class="alert alert-error">{{ quizError }}</div>
+        }
+
+        <button type="button" class="btn-primary" [disabled]="!canSubmitQuiz" (click)="onQuizSubmit()">
+          {{ isSubmitting ? 'Submitting...' : 'Submit Quiz' }}
+        </button>
+      }
+
+      @if (quizPhase === 'result') {
+        <div class="quiz-result">
+          <p class="quiz-score">Your score: {{ quizScore }}%</p>
+          <p [class.field-success]="quizPassed" [class.field-error]="!quizPassed">{{ quizMessage }}</p>
+          @if (quizPassed) {
+            <button type="button" class="btn-primary" (click)="continueToDashboard()">Continue to Dashboard</button>
+          } @else {
+            @if (quizError) {
+              <div class="alert alert-error">{{ quizError }}</div>
+            }
+            <button
+              type="button"
+              class="btn-primary"
+              [disabled]="isClosingRegistration"
+              (click)="closeFailedRegistration()"
+            >
+              {{ isClosingRegistration ? 'Closing...' : 'Close' }}
+            </button>
+          }
+        </div>
+      }
+    }
+
+    @if (step !== 3) {
+      <p class="login-hint">
+        Already have an account?
+        <a routerLink="/login" class="link-button">Log In</a>
+      </p>
+    }
   </div>
 
   @if (showSuccessModal) {

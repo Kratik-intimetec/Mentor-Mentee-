@@ -6,10 +6,15 @@ import { environment } from '../../../environments/environment';
 import { CertificateVerifyResponse } from '../../features/auth/models/certificate-verify-response';
 import { LoginRequest } from '../../features/auth/models/login-request';
 import { LoginResponse } from '../../features/auth/models/login-response';
+import {
+  MentorQuizResponse,
+  MentorQuizSubmitRequest,
+  MentorQuizSubmitResponse
+} from '../../features/auth/models/mentor-quiz';
 import { RegisterRequest } from '../../features/auth/models/register-request';
 import { Skill } from '../../features/auth/models/skill';
 import { UserProfile } from '../models/user-profile';
-import { isJwtExpired } from '../utils/jwt.utils';
+import { getTokenPurpose, isJwtExpired } from '../utils/jwt.utils';
 
 const TOKEN_KEY = 'access_token';
 
@@ -53,6 +58,26 @@ export class AuthService {
     );
   }
 
+  createOrGetMentorQuiz(): Observable<MentorQuizResponse> {
+    return this.http.post<MentorQuizResponse>(`${this.apiBaseUrl}/mentor-quiz`, {});
+  }
+
+  submitMentorQuiz(request: MentorQuizSubmitRequest): Observable<MentorQuizSubmitResponse> {
+    return this.http.post<MentorQuizSubmitResponse>(`${this.apiBaseUrl}/mentor-quiz/submit`, request).pipe(
+      tap((response) => {
+        if (response.passed && response.token) {
+          this.setToken(response.token);
+        }
+      })
+    );
+  }
+
+  deleteFailedMentorRegistration(): Observable<void> {
+    return this.http.delete<void>(`${this.apiBaseUrl}/mentor-quiz/registration`).pipe(
+      tap(() => this.clearSession())
+    );
+  }
+
   getCurrentUser(): Observable<UserProfile> {
     return this.http.get<UserProfile>(`${this.authBaseUrl}/me`);
   }
@@ -87,7 +112,13 @@ export class AuthService {
   }
 
   isAuthenticated(): boolean {
-    return this.getActiveToken() !== null;
+    const token = this.getActiveToken();
+    return !!token && getTokenPurpose(token) === 'access';
+  }
+
+  hasQuizSession(): boolean {
+    const token = this.getActiveToken();
+    return !!token && getTokenPurpose(token) === 'quiz';
   }
 
   private storeTokenIfPresent(response: LoginResponse): void {
