@@ -28,6 +28,7 @@ describe('MentorProfileComponent', () => {
         userId: 1,
         name: 'Sarah Miller',
         email: 'sarah@example.com',
+        contactNumber: '9876543210',
         skills: ['Python'],
         yearsOfExperience: 8,
         certificates: [{ id: 1, skillName: 'Python', fileName: 'python.pdf' }]
@@ -51,9 +52,26 @@ describe('MentorProfileComponent', () => {
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Sarah Miller');
+    expect(text).toContain('9876543210');
     expect(text).toContain('Python');
     expect(text).toContain('8');
     expect(text).not.toContain('Role');
+  });
+
+  it('shows Not provided when contact number is missing', () => {
+    mentorApi.getProfile.and.returnValue(
+      of({
+        userId: 1,
+        name: 'Sarah Miller',
+        email: 'sarah@example.com',
+        contactNumber: null,
+        skills: ['Python'],
+        yearsOfExperience: 8,
+        certificates: []
+      })
+    );
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Not provided');
   });
 
   it('blocks save when removing all skills', () => {
@@ -80,6 +98,7 @@ describe('MentorProfileComponent', () => {
         userId: 1,
         name: 'Sarah Miller',
         email: 'sarah@example.com',
+        contactNumber: '9876543210',
         skills: ['Python', 'Java'],
         yearsOfExperience: 8,
         certificates: []

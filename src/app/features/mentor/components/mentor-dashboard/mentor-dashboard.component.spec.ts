@@ -17,7 +17,8 @@ describe('MentorDashboardComponent', () => {
       'getUpcomingSessions',
       'getMenteeRequests',
       'getPendingFeedback',
-      'acceptMenteeRequest'
+      'acceptMenteeRequest',
+      'rejectMenteeRequest'
     ]);
     authService = jasmine.createSpyObj<AuthService>('AuthService', ['handleUnauthorized']);
 
@@ -91,6 +92,30 @@ describe('MentorDashboardComponent', () => {
     expect(mentorApi.acceptMenteeRequest).toHaveBeenCalledWith(9);
     expect(mentorApi.getMenteeRequests).toHaveBeenCalledTimes(2);
     expect(mentorApi.getSummary).toHaveBeenCalledTimes(2);
+  });
+
+  it('reject refreshes requests and summary', () => {
+    mentorApi.getMenteeRequests.and.returnValue(
+      of([{ id: 9, menteeName: 'Neha', requestedSkills: ['Python'] }])
+    );
+    mentorApi.rejectMenteeRequest.and.returnValue(of(void 0));
+    fixture.detectChanges();
+
+    component.rejectRequest(9);
+
+    expect(mentorApi.rejectMenteeRequest).toHaveBeenCalledWith(9);
+    expect(mentorApi.getMenteeRequests).toHaveBeenCalledTimes(2);
+    expect(mentorApi.getSummary).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders Accept and Reject for pending requests', () => {
+    mentorApi.getMenteeRequests.and.returnValue(
+      of([{ id: 9, menteeName: 'Neha', requestedSkills: ['Python'] }])
+    );
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Accept');
+    expect(text).toContain('Reject');
   });
 
   it('handles 401 on summary', () => {

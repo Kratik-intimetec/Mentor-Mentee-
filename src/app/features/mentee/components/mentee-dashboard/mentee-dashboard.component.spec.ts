@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { MenteeApiService } from '../../services/mentee-api.service';
@@ -33,6 +34,7 @@ describe('MenteeDashboardComponent', () => {
     await TestBed.configureTestingModule({
       imports: [MenteeDashboardComponent],
       providers: [
+        provideRouter([]),
         { provide: MenteeApiService, useValue: menteeApi },
         { provide: AuthService, useValue: authService }
       ]
@@ -49,6 +51,30 @@ describe('MenteeDashboardComponent', () => {
     expect(text).toContain('No mentor assigned yet');
     expect(text).toContain('No recommended mentors yet');
     expect(text).toContain('No upcoming sessions');
+  });
+
+  it('View All navigates to My Mentorships', () => {
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'a.view-all[href="/mentee/mentorships"], a.view-all'
+    ) as HTMLAnchorElement;
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('href') || link.getAttribute('ng-reflect-router-link')).toContain(
+      'mentorships'
+    );
+  });
+
+  it('shows Your Mentor name from summary', () => {
+    menteeApi.getSummary.and.returnValue(
+      of({
+        name: 'Yashank Patel',
+        role: 'Mentee',
+        upcomingSessionCount: 1,
+        currentMentorName: 'Sarah Miller'
+      })
+    );
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Sarah Miller');
   });
 
   it('shows Join Meeting only when a meeting link exists', () => {
@@ -93,7 +119,7 @@ describe('MenteeDashboardComponent', () => {
       throwError(() => new HttpErrorResponse({ status: 500 }))
     );
     menteeApi.getRecommendedMentors.and.returnValue(
-      of([{ userId: 9, name: 'Ada', skills: ['Python'], yearsOfExperience: 6 }])
+      of([{ userId: 9, name: 'Ada', skills: ['Python'], yearsOfExperience: 6, rating: 3 }])
     );
 
     fixture.detectChanges();

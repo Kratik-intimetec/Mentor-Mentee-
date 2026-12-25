@@ -155,7 +155,8 @@
   cursor: pointer;
 }
 
-.primary-btn:disabled {
+.primary-btn:disabled,
+.outline-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -164,8 +165,14 @@
   border: 1.5px solid var(--purple);
   color: var(--purple);
   background: transparent;
-  opacity: 0.55;
-  cursor: not-allowed;
+  cursor: pointer;
+}
+
+.request-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 @media (max-width: 1000px) {

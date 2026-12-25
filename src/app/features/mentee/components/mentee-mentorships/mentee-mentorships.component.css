@@ -1,0 +1,107 @@
+.mentorships-page {
+  display: grid;
+  gap: 1rem;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+
+.subtitle,
+.muted {
+  margin: 0.35rem 0 0;
+  color: #7a7194;
+}
+
+.error {
+  color: #b42318;
+  margin: 0;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: #6d4cff;
+  cursor: pointer;
+  padding: 0;
+  width: fit-content;
+}
+
+.mentor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.mentor-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.9rem;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #ebe4ff;
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+}
+
+.avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #efe9ff;
+  color: #4b2fd6;
+  font-weight: 700;
+}
+
+.name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.meta {
+  margin: 0.2rem 0 0;
+  color: #7a7194;
+  font-size: 0.9rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.primary-btn {
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+  background: #6d4cff;
+  color: #fff;
+}
+
+.primary-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 720px) {
+  .mentor-card {
+    grid-template-columns: auto 1fr;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+  }
+
+  .actions button {
+    flex: 1;
+  }
+}

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationsApiService } from '../../../../core/services/notifications-api.service';
 import { MentorApiService } from '../../services/mentor-api.service';
 import { MentorShellComponent } from './mentor-shell.component';
 
@@ -19,18 +20,26 @@ describe('MentorShellComponent', () => {
         userId: 1,
         name: 'Sarah Miller',
         email: 'sarah@example.com',
+        contactNumber: '9876543210',
         skills: ['Python'],
         yearsOfExperience: 8,
         certificates: []
       })
     );
+    const notificationsApi = jasmine.createSpyObj<NotificationsApiService>(
+      'NotificationsApiService',
+      ['getNotifications', 'markAllRead']
+    );
+    notificationsApi.getNotifications.and.returnValue(of([]));
+    notificationsApi.markAllRead.and.returnValue(of(void 0));
 
     await TestBed.configureTestingModule({
       imports: [MentorShellComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authService },
-        { provide: MentorApiService, useValue: mentorApi }
+        { provide: MentorApiService, useValue: mentorApi },
+        { provide: NotificationsApiService, useValue: notificationsApi }
       ]
     }).compileComponents();
 
@@ -46,13 +55,26 @@ describe('MentorShellComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
 
-  it('renders disabled notifications bell without a dot', () => {
+  it('renders an enabled notifications bell', () => {
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(
       'button.notifications-btn'
     ) as HTMLButtonElement;
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBeFalse();
     expect(button.getAttribute('aria-label')).toBe('Notifications');
-    expect(fixture.nativeElement.querySelector('.notification-dot')).toBeNull();
+  });
+
+  it('enables My mentees navigation', () => {
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'a.nav-item[href="/mentor/mentees"], a.nav-item[routerlink="/mentor/mentees"]'
+    ) as HTMLAnchorElement | null;
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
+    );
+    const menteesLink = links.find((item) => (item.textContent ?? '').includes('My mentees'));
+    expect(menteesLink).toBeTruthy();
+    expect(menteesLink?.classList.contains('disabled')).toBeFalse();
+    expect(link ?? menteesLink).toBeTruthy();
   });
 });

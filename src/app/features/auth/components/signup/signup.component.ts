@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AuthUiConstants } from '../../../../shared/constants/auth-ui.constants';
 import { LoginErrorResponse } from '../../models/login-error-response';
 import { QuizQuestion } from '../../models/mentor-quiz';
 import { RegisterRequest } from '../../models/register-request';
@@ -37,6 +38,7 @@ export class SignupComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly ui = AuthUiConstants;
   readonly minSkills = 1;
   readonly maxSkills = 2;
   readonly otherOption = OTHER_OPTION;
@@ -72,6 +74,10 @@ export class SignupComponent implements OnInit {
   basicForm = this.formBuilder.group({
     name: ['', Validators.required],
     email: ['', [Validators.required, Validators.email]],
+    contactNumber: [
+      '',
+      [Validators.required, Validators.pattern(AuthUiConstants.contactNumberPattern)]
+    ],
     password: ['', Validators.required],
     role: ['Mentee' as SignupRole, Validators.required]
   });
@@ -134,7 +140,7 @@ export class SignupComponent implements OnInit {
     this.basicForm.patchValue({ role });
   }
 
-  showBasicError(controlName: 'name' | 'email' | 'password'): boolean {
+  showBasicError(controlName: 'name' | 'email' | 'contactNumber' | 'password'): boolean {
     const control = this.basicForm.get(controlName);
     return !!control && control.invalid && control.touched;
   }
@@ -149,6 +155,20 @@ export class SignupComponent implements OnInit {
     }
     if (control.hasError('email')) {
       return 'Please enter a valid email address.';
+    }
+    return null;
+  }
+
+  getContactNumberErrorMessage(): string | null {
+    const control = this.basicForm.get('contactNumber');
+    if (!control || !control.touched || control.valid) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return this.ui.contactNumberRequired;
+    }
+    if (control.hasError('pattern')) {
+      return this.ui.contactNumberInvalid;
     }
     return null;
   }
@@ -493,7 +513,7 @@ export class SignupComponent implements OnInit {
   }
 
   private submitRegistration(extra: Partial<RegisterRequest>): void {
-    const { name, email, password, role } = this.basicForm.getRawValue();
+    const { name, email, contactNumber, password, role } = this.basicForm.getRawValue();
     this.isSubmitting = true;
     this.errorMessage = '';
 
@@ -501,6 +521,7 @@ export class SignupComponent implements OnInit {
       .register({
         name: name ?? '',
         email: email ?? '',
+        contactNumber: contactNumber ?? '',
         password: password ?? '',
         role: (role as SignupRole) ?? 'Mentee',
         skillIds: extra.skillIds ?? [],

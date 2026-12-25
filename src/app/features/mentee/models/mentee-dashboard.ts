@@ -12,6 +12,28 @@ export interface RecommendedMentor {
   name: string;
   skills: string[];
   yearsOfExperience: number | null;
+  rating: number;
+}
+
+export type MentorRequestState = 'None' | 'Pending' | 'YourMentor';
+
+export interface MentorDirectoryItem {
+  userId: number;
+  name: string;
+  skills: string[];
+  yearsOfExperience: number | null;
+  rating: number;
+  requestState: MentorRequestState;
+  canSendRequest: boolean;
+}
+
+export interface CreateMentorshipRequest {
+  mentorUserId: number;
+}
+
+export interface MentorshipRequestCreated {
+  requestId: number;
+  requestState: MentorRequestState;
 }
 
 export interface UpcomingSession {
@@ -27,6 +49,7 @@ export interface MenteeProfile {
   userId: number;
   name: string;
   email: string;
+  contactNumber: string | null;
   skills: Skill[];
 }
 

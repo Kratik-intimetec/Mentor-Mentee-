@@ -26,6 +26,7 @@ describe('MenteeProfileComponent', () => {
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
+        contactNumber: '9876543210',
         skills: [{ id: 1, name: 'Python' }]
       })
     );
@@ -54,9 +55,24 @@ describe('MenteeProfileComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Yash Mentee');
     expect(text).toContain('yash@example.com');
+    expect(text).toContain('9876543210');
     expect(text).toContain('Python');
     expect(text).not.toContain('Role');
     expect(component.editing).toBeFalse();
+  });
+
+  it('shows Not provided when contact number is missing', () => {
+    menteeApi.getProfile.and.returnValue(
+      of({
+        userId: 1,
+        name: 'Yash Mentee',
+        email: 'yash@example.com',
+        contactNumber: null,
+        skills: [{ id: 1, name: 'Python' }]
+      })
+    );
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Not provided');
   });
 
   it('validates empty skills before save', () => {
@@ -74,6 +90,7 @@ describe('MenteeProfileComponent', () => {
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
+        contactNumber: '9876543210',
         skills: [
           { id: 1, name: 'Python' },
           { id: 2, name: 'Java' }

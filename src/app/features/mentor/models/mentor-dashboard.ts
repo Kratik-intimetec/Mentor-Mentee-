@@ -21,6 +21,12 @@ export interface MentorMenteeRequest {
   requestedSkills: string[];
 }
 
+export interface MentorMentee {
+  menteeUserId: number;
+  name: string;
+  skills: string[];
+}
+
 export interface MentorPendingFeedback {
   sessionId: number;
   menteeName: string;
@@ -37,6 +43,7 @@ export interface MentorProfile {
   userId: number;
   name: string;
   email: string;
+  contactNumber: string | null;
   skills: string[];
   yearsOfExperience: number | null;
   certificates: MentorCertificateSummary[];

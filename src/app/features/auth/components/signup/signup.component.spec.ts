@@ -71,6 +71,7 @@ describe('SignupComponent', () => {
     component.basicForm.setValue({
       name: 'Test User',
       email: 'test@example.com',
+      contactNumber: '9876543210',
       password: 'Password123!',
       role: 'Mentee'
     });
@@ -85,6 +86,7 @@ describe('SignupComponent', () => {
     component.basicForm.setValue({
       name: 'Mentor Person',
       email: 'm@example.com',
+      contactNumber: '9876543210',
       password: 'Password123!',
       role: 'Mentor'
     });
@@ -93,6 +95,45 @@ describe('SignupComponent', () => {
 
     expect(component.step).toBe(2);
     expect(authService.register).not.toHaveBeenCalled();
+  });
+
+  it('requires contact number on basic details', () => {
+    component.basicForm.setValue({
+      name: 'Test User',
+      email: 'test@example.com',
+      contactNumber: '',
+      password: 'Password123!',
+      role: 'Mentee'
+    });
+    component.basicForm.get('contactNumber')?.markAsTouched();
+
+    expect(component.getContactNumberErrorMessage()).toBe('Contact number is required.');
+    component.onBasicNext();
+    expect(component.step).toBe(1);
+  });
+
+  it('rejects invalid contact numbers', () => {
+    const invalidValues = ['123456789', '12345678901', 'abcdefghij', '123 456789', '123-4567890'];
+    for (const value of invalidValues) {
+      component.basicForm.patchValue({ contactNumber: value });
+      component.basicForm.get('contactNumber')?.markAsTouched();
+      expect(component.getContactNumberErrorMessage())
+        .withContext(value)
+        .toBe('Enter a valid 10-digit contact number.');
+    }
+  });
+
+  it('keeps contact number when moving between signup steps', () => {
+    component.basicForm.setValue({
+      name: 'Test User',
+      email: 'test@example.com',
+      contactNumber: '9876543210',
+      password: 'Password123!',
+      role: 'Mentee'
+    });
+    component.onBasicNext();
+    expect(component.step).toBe(2);
+    expect(component.basicForm.get('contactNumber')?.value).toBe('9876543210');
   });
 
   it('registers mentee with selected skills and shows success modal', () => {
@@ -109,6 +150,7 @@ describe('SignupComponent', () => {
     component.basicForm.setValue({
       name: 'Test User',
       email: 't@example.com',
+      contactNumber: '9876543210',
       password: 'Password123!',
       role: 'Mentee'
     });
@@ -118,7 +160,11 @@ describe('SignupComponent', () => {
     component.onSkillsNext();
 
     expect(authService.register).toHaveBeenCalledWith(
-      jasmine.objectContaining({ skillIds: [1, 2], role: 'Mentee' })
+      jasmine.objectContaining({
+        skillIds: [1, 2],
+        role: 'Mentee',
+        contactNumber: '9876543210'
+      })
     );
     expect(component.showSuccessModal).toBeTrue();
   });
@@ -137,6 +183,7 @@ describe('SignupComponent', () => {
     component.basicForm.setValue({
       name: 'Mentor Person',
       email: 'm@example.com',
+      contactNumber: '9876543210',
       password: 'Password123!',
       role: 'Mentor'
     });
@@ -243,6 +290,7 @@ describe('SignupComponent', () => {
     component.basicForm.setValue({
       name: 'Mentor Person',
       email: 'm@example.com',
+      contactNumber: '9876543210',
       password: 'Password123!',
       role: 'Mentor'
     });

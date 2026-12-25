@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { MentorUiConstants } from '../../../../shared/constants/mentor-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
@@ -44,7 +45,7 @@ export class MentorDashboardComponent implements OnInit {
   sessionsError = '';
   requestsError = '';
   feedbackError = '';
-  acceptingId: number | null = null;
+  processingRequestId: number | null = null;
 
   ngOnInit(): void {
     this.loadSummary();
@@ -114,18 +115,29 @@ export class MentorDashboardComponent implements OnInit {
   }
 
   acceptRequest(requestId: number): void {
-    this.acceptingId = requestId;
-    this.mentorApi
-      .acceptMenteeRequest(requestId)
+    this.processRequest(requestId, () => this.mentorApi.acceptMenteeRequest(requestId));
+  }
+
+  rejectRequest(requestId: number): void {
+    this.processRequest(requestId, () => this.mentorApi.rejectMenteeRequest(requestId));
+  }
+
+  private processRequest(requestId: number, action: () => Observable<void>): void {
+    if (this.processingRequestId != null) {
+      return;
+    }
+
+    this.processingRequestId = requestId;
+    action()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.acceptingId = null;
+          this.processingRequestId = null;
           this.loadRequests();
           this.loadSummary();
         },
         error: (error: HttpErrorResponse) => {
-          this.acceptingId = null;
+          this.processingRequestId = null;
           if (error.status === 401 || error.status === 403) {
             this.authService.handleUnauthorized();
             return;

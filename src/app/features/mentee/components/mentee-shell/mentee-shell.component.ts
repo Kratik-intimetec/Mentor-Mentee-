@@ -2,6 +2,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationsBellComponent } from '../../../../shared/components/notifications-bell/notifications-bell.component';
 import { MenteeUiConstants } from '../../../../shared/constants/mentee-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
 import { MenteeApiService } from '../../services/mentee-api.service';
@@ -9,7 +10,7 @@ import { MenteeApiService } from '../../services/mentee-api.service';
 @Component({
   selector: 'app-mentee-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   templateUrl: './mentee-shell.component.html',
   styleUrl: './mentee-shell.component.css'
 })

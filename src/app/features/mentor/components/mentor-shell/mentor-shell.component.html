@@ -31,7 +31,7 @@
         {{ ui.navMyProfile }}
       </a>
 
-      <button type="button" class="nav-item disabled" disabled>
+      <a routerLink="/mentor/mentees" routerLinkActive="active" class="nav-item">
         <span class="nav-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <circle cx="9" cy="8" r="3"></circle>
@@ -40,7 +40,7 @@
           </svg>
         </span>
         {{ ui.navMyMentees }}
-      </button>
+      </a>
 
       <button type="button" class="nav-item disabled" disabled>
         <span class="nav-icon" aria-hidden="true">
@@ -93,17 +93,10 @@
         </span>
         <span class="brand-name">{{ ui.brandName }}</span>
       </div>
-      <button
-        type="button"
-        class="notifications-btn"
-        disabled
-        [attr.aria-label]="ui.notificationsLabel"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 7H3s3 0 3-7"></path>
-          <path d="M10 19a2 2 0 0 0 4 0"></path>
-        </svg>
-      </button>
+      <app-notifications-bell
+        [ariaLabel]="ui.notificationsLabel"
+        [emptyLabel]="ui.notificationsEmpty"
+      />
     </header>
 
     <main class="content">

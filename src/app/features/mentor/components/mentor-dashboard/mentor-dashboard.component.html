@@ -98,14 +98,24 @@
                 <p class="item-title">{{ request.menteeName }}</p>
                 <p class="item-meta">{{ ui.wantsHelpWith }} {{ skillsLabel(request.requestedSkills) }}</p>
               </div>
-              <button
-                type="button"
-                class="primary-btn"
-                [disabled]="acceptingId === request.id"
-                (click)="acceptRequest(request.id)"
-              >
-                {{ ui.accept }}
-              </button>
+              <div class="request-actions">
+                <button
+                  type="button"
+                  class="primary-btn"
+                  [disabled]="processingRequestId === request.id"
+                  (click)="acceptRequest(request.id)"
+                >
+                  {{ ui.accept }}
+                </button>
+                <button
+                  type="button"
+                  class="outline-btn"
+                  [disabled]="processingRequestId === request.id"
+                  (click)="rejectRequest(request.id)"
+                >
+                  {{ ui.reject }}
+                </button>
+              </div>
             </li>
           }
         </ul>

@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationsApiService } from '../../../../core/services/notifications-api.service';
 import { MenteeApiService } from '../../services/mentee-api.service';
 import { MenteeShellComponent } from './mentee-shell.component';
 
@@ -19,16 +20,24 @@ describe('MenteeShellComponent', () => {
         userId: 1,
         name: 'Yash Mentee',
         email: 'yash@example.com',
+        contactNumber: '9876543210',
         skills: [{ id: 1, name: 'Python' }]
       })
     );
+    const notificationsApi = jasmine.createSpyObj<NotificationsApiService>(
+      'NotificationsApiService',
+      ['getNotifications', 'markAllRead']
+    );
+    notificationsApi.getNotifications.and.returnValue(of([]));
+    notificationsApi.markAllRead.and.returnValue(of(void 0));
 
     await TestBed.configureTestingModule({
       imports: [MenteeShellComponent],
       providers: [
         provideRouter([]),
         { provide: AuthService, useValue: authService },
-        { provide: MenteeApiService, useValue: menteeApi }
+        { provide: MenteeApiService, useValue: menteeApi },
+        { provide: NotificationsApiService, useValue: notificationsApi }
       ]
     }).compileComponents();
 
@@ -50,15 +59,14 @@ describe('MenteeShellComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Yash Mentee');
   });
 
-  it('renders a disabled notifications bell without an unread dot', () => {
+  it('renders an enabled notifications bell', () => {
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector(
       'button.notifications-btn'
     ) as HTMLButtonElement;
 
     expect(button).withContext('notifications button').not.toBeNull();
-    expect(button.disabled).toBeTrue();
+    expect(button.disabled).toBeFalse();
     expect(button.getAttribute('aria-label')).toBe('Notifications');
-    expect(fixture.nativeElement.querySelector('.notification-dot')).toBeNull();
   });
 });

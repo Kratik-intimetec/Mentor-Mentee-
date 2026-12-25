@@ -49,6 +49,7 @@ describe('AuthService', () => {
       .register({
         name: 'Test User',
         email: 'test@example.com',
+        contactNumber: '9876543210',
         password: 'Password123!',
         role: 'Mentee',
         skillIds: [1]

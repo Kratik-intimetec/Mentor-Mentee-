@@ -18,6 +18,10 @@
         <p class="value">{{ profile.email }}</p>
       </div>
       <div class="field">
+        <span class="label">{{ ui.profileContactNumber }}</span>
+        <p class="value">{{ profile.contactNumber || ui.profileContactNotProvided }}</p>
+      </div>
+      <div class="field">
         <span class="label">{{ ui.profileExperience }}</span>
         <p class="value">{{ profile.yearsOfExperience ?? '—' }}</p>
       </div>

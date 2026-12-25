@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
 import { MenteeUiConstants } from '../../../../shared/constants/mentee-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
@@ -17,6 +18,7 @@ type SectionState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-mentee-dashboard',
   standalone: true,
+  imports: [RouterLink],
   templateUrl: './mentee-dashboard.component.html',
   styleUrl: './mentee-dashboard.component.css'
 })
@@ -94,10 +96,12 @@ export class MenteeDashboardComponent implements OnInit {
 
   mentorMeta(mentor: RecommendedMentor): string {
     const skills = mentor.skills.join(' • ');
-    if (mentor.yearsOfExperience == null) {
-      return skills;
-    }
-    return `${skills} • ${mentor.yearsOfExperience}+ ${this.ui.yearsSuffix}`;
+    const experience =
+      mentor.yearsOfExperience == null
+        ? ''
+        : ` • ${mentor.yearsOfExperience}+ ${this.ui.yearsSuffix}`;
+    const rating = ` • ${mentor.rating} ${this.ui.starsLabel}`;
+    return `${skills}${experience}${rating}`;
   }
 
   firstName(fullName: string | null | undefined): string {

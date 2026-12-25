@@ -56,6 +56,24 @@
         </div>
 
         <div class="field">
+          <div class="input-wrap" [class.input-invalid]="showBasicError('contactNumber')">
+            <span class="input-icon" aria-hidden="true">📞</span>
+            <input
+              id="contactNumber"
+              type="tel"
+              formControlName="contactNumber"
+              [placeholder]="ui.contactNumberPlaceholder"
+              autocomplete="tel"
+              inputmode="numeric"
+              maxlength="10"
+            />
+          </div>
+          @if (getContactNumberErrorMessage(); as contactError) {
+            <span class="field-error">{{ contactError }}</span>
+          }
+        </div>
+
+        <div class="field">
           <div class="input-wrap" [class.input-invalid]="showBasicError('password')">
             <span class="input-icon" aria-hidden="true">🔒</span>
             <input

@@ -33,7 +33,6 @@
           <p class="value muted">—</p>
         }
       </div>
-      <span class="chevron" aria-hidden="true">›</span>
     </article>
 
     <article class="summary-card">
@@ -54,7 +53,6 @@
           <p class="value muted">—</p>
         }
       </div>
-      <span class="chevron" aria-hidden="true">›</span>
     </article>
   </div>
 
@@ -65,7 +63,7 @@
           <span class="panel-icon" aria-hidden="true">💡</span>
           {{ ui.recommendedMentorsTitle }}
         </h2>
-        <button type="button" class="view-all" disabled>{{ ui.viewAll }} →</button>
+        <a routerLink="/mentee/mentorships" class="view-all">{{ ui.viewAll }} →</a>
       </div>
 
       @if (mentorsState === 'loading') {
@@ -84,7 +82,6 @@
                 <p class="mentor-name">{{ mentor.name }}</p>
                 <p class="mentor-meta">{{ mentorMeta(mentor) }}</p>
               </div>
-              <button type="button" class="outline-btn" disabled>{{ ui.viewProfile }}</button>
             </li>
           }
         </ul>

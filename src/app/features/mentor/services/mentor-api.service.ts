@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   MentorDashboardSummary,
+  MentorMentee,
   MentorMenteeRequest,
   MentorPendingFeedback,
   MentorProfile,
@@ -32,8 +33,16 @@ export class MentorApiService {
     return this.http.get<MentorMenteeRequest[]>(`${this.baseUrl}/dashboard/mentee-requests`);
   }
 
+  getMentees(): Observable<MentorMentee[]> {
+    return this.http.get<MentorMentee[]>(`${this.baseUrl}/mentees`);
+  }
+
   acceptMenteeRequest(requestId: number): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/mentee-requests/${requestId}/accept`, {});
+  }
+
+  rejectMenteeRequest(requestId: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/mentee-requests/${requestId}/reject`, {});
   }
 
   getPendingFeedback(): Observable<MentorPendingFeedback[]> {

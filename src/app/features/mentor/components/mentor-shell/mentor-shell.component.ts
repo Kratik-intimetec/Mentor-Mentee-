@@ -2,6 +2,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { NotificationsBellComponent } from '../../../../shared/components/notifications-bell/notifications-bell.component';
 import { MentorUiConstants } from '../../../../shared/constants/mentor-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
 import { MentorApiService } from '../../services/mentor-api.service';
@@ -9,7 +10,7 @@ import { MentorApiService } from '../../services/mentor-api.service';
 @Component({
   selector: 'app-mentor-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationsBellComponent],
   templateUrl: './mentor-shell.component.html',
   styleUrl: './mentor-shell.component.css'
 })

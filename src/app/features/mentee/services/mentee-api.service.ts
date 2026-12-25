@@ -3,8 +3,11 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  CreateMentorshipRequest,
   MenteeDashboardSummary,
   MenteeProfile,
+  MentorDirectoryItem,
+  MentorshipRequestCreated,
   RecommendedMentor,
   UpcomingSession,
   UpdateMenteeSkillsRequest
@@ -28,6 +31,14 @@ export class MenteeApiService {
 
   getUpcomingSessions(): Observable<UpcomingSession[]> {
     return this.http.get<UpcomingSession[]>(`${this.baseUrl}/dashboard/upcoming-sessions`);
+  }
+
+  getMentors(): Observable<MentorDirectoryItem[]> {
+    return this.http.get<MentorDirectoryItem[]>(`${this.baseUrl}/mentors`);
+  }
+
+  createMentorshipRequest(request: CreateMentorshipRequest): Observable<MentorshipRequestCreated> {
+    return this.http.post<MentorshipRequestCreated>(`${this.baseUrl}/mentorship-requests`, request);
   }
 
   getProfile(): Observable<MenteeProfile> {
