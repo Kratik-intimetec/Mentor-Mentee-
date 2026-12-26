@@ -1,0 +1,34 @@
+<section class="feedback-page">
+  <header class="page-head">
+    <h1>{{ ui.feedbackHistoryTitle }}</h1>
+  </header>
+
+  @if (state === 'loading') {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (state === 'error') {
+    <p class="error">{{ loadError }}</p>
+    <button type="button" class="link-btn" (click)="loadHistory()">{{ ui.retry }}</button>
+  } @else if (items.length === 0) {
+    <p class="muted">{{ ui.noFeedbackHistory }}</p>
+  } @else {
+    <ul class="feedback-list">
+      @for (item of items; track item.id) {
+        <li class="feedback-card">
+          <p class="person-name">{{ item.otherPersonName }}</p>
+          <p class="meta">
+            <span>{{ ui.meetingIdLabel }}: {{ item.sessionId }}</span>
+            <span>{{ ui.feedbackSessionLabel }}: {{ item.sessionTopic }}</span>
+            <span>{{ formatDate(item.sessionDateUtc) }}</span>
+          </p>
+          <p class="meta">
+            {{ ui.feedbackRatingLabel }}: {{ item.rating }}/5
+          </p>
+          <p class="comment">{{ item.comment }}</p>
+          <p class="submitted">
+            {{ ui.feedbackSubmittedLabel }}: {{ formatDate(item.submittedAtUtc) }}
+          </p>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -36,6 +36,8 @@ export interface MentorshipRequestCreated {
   requestState: MentorRequestState;
 }
 
+export type MeetingType = 'Online' | 'Offline';
+
 export interface UpcomingSession {
   id: number;
   title: string;
@@ -43,6 +45,18 @@ export interface UpcomingSession {
   durationMinutes: number;
   mentorName: string;
   meetingLink: string | null;
+  meetingType: MeetingType | string;
+}
+
+/** Full upcoming list from GET /api/mentee/sessions/upcoming */
+export interface MenteeSession {
+  id: number;
+  topic: string;
+  startTimeUtc: string;
+  durationMinutes: number;
+  meetingType: MeetingType | string;
+  meetingLink: string | null;
+  mentorName: string;
 }
 
 export interface MenteeProfile {
@@ -55,4 +69,26 @@ export interface MenteeProfile {
 
 export interface UpdateMenteeSkillsRequest {
   skillIds: number[];
+}
+
+export interface MenteePendingFeedback {
+  sessionId: number;
+  otherPersonUserId: number;
+  otherPersonName: string;
+}
+
+export interface SubmitMenteeFeedbackRequest {
+  rating: number;
+  comment: string;
+}
+
+export interface FeedbackHistoryItem {
+  id: number;
+  sessionId: number;
+  otherPersonName: string;
+  sessionTopic: string;
+  sessionDateUtc: string;
+  rating: number;
+  comment: string;
+  submittedAtUtc: string;
 }

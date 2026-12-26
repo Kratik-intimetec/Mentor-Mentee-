@@ -3,12 +3,17 @@ import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
+  CreateMentorSessionRequest,
+  FeedbackHistoryItem,
   MentorDashboardSummary,
   MentorMentee,
   MentorMenteeRequest,
   MentorPendingFeedback,
   MentorProfile,
+  MentorSession,
   MentorUpcomingSession,
+  RescheduleMentorSessionRequest,
+  SubmitMentorFeedbackRequest,
   UpdateMentorSkillsRequest
 } from '../models/mentor-dashboard';
 
@@ -29,6 +34,26 @@ export class MentorApiService {
     return this.http.get<MentorUpcomingSession[]>(`${this.baseUrl}/dashboard/upcoming-sessions`);
   }
 
+  /** Sessions page: GET /api/mentor/sessions/upcoming */
+  getUpcomingMentorSessions(): Observable<MentorSession[]> {
+    return this.http.get<MentorSession[]>(`${this.baseUrl}/sessions/upcoming`);
+  }
+
+  createSession(request: CreateMentorSessionRequest): Observable<MentorSession> {
+    return this.http.post<MentorSession>(`${this.baseUrl}/sessions`, request);
+  }
+
+  getMentorSession(sessionId: number): Observable<MentorSession> {
+    return this.http.get<MentorSession>(`${this.baseUrl}/sessions/${sessionId}`);
+  }
+
+  rescheduleSession(
+    sessionId: number,
+    request: RescheduleMentorSessionRequest
+  ): Observable<MentorSession> {
+    return this.http.put<MentorSession>(`${this.baseUrl}/sessions/${sessionId}`, request);
+  }
+
   getMenteeRequests(): Observable<MentorMenteeRequest[]> {
     return this.http.get<MentorMenteeRequest[]>(`${this.baseUrl}/dashboard/mentee-requests`);
   }
@@ -46,7 +71,18 @@ export class MentorApiService {
   }
 
   getPendingFeedback(): Observable<MentorPendingFeedback[]> {
-    return this.http.get<MentorPendingFeedback[]>(`${this.baseUrl}/dashboard/pending-feedback`);
+    return this.http.get<MentorPendingFeedback[]>(`${this.baseUrl}/feedback/pending`);
+  }
+
+  submitSessionFeedback(
+    sessionId: number,
+    request: SubmitMentorFeedbackRequest
+  ): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/sessions/${sessionId}/feedback`, request);
+  }
+
+  getFeedbackHistory(): Observable<FeedbackHistoryItem[]> {
+    return this.http.get<FeedbackHistoryItem[]>(`${this.baseUrl}/feedback/history`);
   }
 
   getProfile(): Observable<MentorProfile> {

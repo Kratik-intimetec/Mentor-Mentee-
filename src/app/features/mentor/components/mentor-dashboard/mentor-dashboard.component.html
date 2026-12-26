@@ -32,7 +32,7 @@
       <p class="label">{{ ui.cardAverageRating }}</p>
       <p class="value">
         @if (summaryState === 'ready' && summary) {
-          {{ summary.averageRating == null ? ui.ratingEmpty : summary.averageRating }}
+          {{ summary.averageRating }} {{ ui.starsLabel }}
         } @else {
           …
         }
@@ -44,7 +44,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2>{{ ui.upcomingSessionsTitle }}</h2>
-        <button type="button" class="view-all" disabled>{{ ui.viewAll }}</button>
+        <a routerLink="/mentor/sessions" class="view-all">{{ ui.viewAll }}</a>
       </div>
       @if (sessionsState === 'loading') {
         <p class="empty">{{ ui.loading }}</p>
@@ -57,20 +57,27 @@
         <ul class="item-list">
           @for (session of sessions; track session.id) {
             <li class="item-row">
-              <div class="avatar" aria-hidden="true">{{ getInitials(session.menteeName) }}</div>
+              <div class="avatar" aria-hidden="true">{{ getInitials(session.topic) }}</div>
               <div class="item-body">
-                <p class="item-title">{{ session.menteeName }}</p>
+                <p class="item-title">{{ session.topic }}</p>
                 <p class="item-meta">
                   {{ formatSessionLocal(session.startsAtUtc, session.durationMinutes) }}
                 </p>
               </div>
-              @if (session.meetingLink) {
-                <a class="primary-btn" [href]="session.meetingLink" target="_blank" rel="noopener noreferrer">
-                  {{ ui.joinMeeting }}
-                </a>
-              } @else {
-                <button type="button" class="outline-btn" disabled>{{ ui.reschedule }}</button>
-              }
+              <div class="row-actions">
+                @if (canJoin(session) && session.meetingLink) {
+                  <a class="primary-btn" [href]="session.meetingLink" target="_blank" rel="noopener noreferrer">
+                    {{ ui.joinMeeting }}
+                  </a>
+                } @else if (isOnlineMeeting(session.meetingType)) {
+                  <button type="button" class="primary-btn" disabled>
+                    {{ ui.joinMeeting }}
+                  </button>
+                }
+                <button type="button" class="outline-btn" (click)="rescheduleSession(session.id)">
+                  {{ ui.reschedule }}
+                </button>
+              </div>
             </li>
           }
         </ul>
@@ -122,11 +129,14 @@
       }
     </section>
 
-    <section class="panel">
+    <section class="panel feedback-panel">
       <div class="panel-head">
         <h2>{{ ui.pendingFeedbackTitle }}</h2>
-        <button type="button" class="view-all" disabled>{{ ui.viewHistory }}</button>
+        <a routerLink="/mentor/feedback" class="view-all">{{ ui.viewHistory }}</a>
       </div>
+      @if (feedbackSuccessMessage) {
+        <p class="success-message">{{ feedbackSuccessMessage }}</p>
+      }
       @if (feedbackState === 'loading') {
         <p class="empty">{{ ui.loading }}</p>
       } @else if (feedbackState === 'error') {
@@ -135,15 +145,21 @@
       } @else if (feedback.length === 0) {
         <p class="empty">{{ ui.noPendingFeedback }}</p>
       } @else {
-        <ul class="item-list">
-          @for (item of feedback; track item.sessionId) {
+        <ul class="item-list feedback-scroll">
+          @for (item of feedback; track trackFeedbackItem(item)) {
             <li class="item-row">
-              <div class="avatar" aria-hidden="true">{{ getInitials(item.menteeName) }}</div>
+              <div class="avatar" aria-hidden="true">{{ getInitials(item.otherPersonName) }}</div>
               <div class="item-body">
-                <p class="item-title">{{ item.menteeName }}</p>
-                <p class="item-meta">{{ ui.sessionOnPrefix }} {{ formatFeedbackDate(item.sessionStartsAtUtc) }}</p>
+                <p class="item-title">{{ item.otherPersonName }}</p>
+                <p class="item-meta">{{ ui.meetingIdLabel }}: {{ item.sessionId }}</p>
               </div>
-              <button type="button" class="outline-btn" disabled>{{ ui.write }}</button>
+              <button
+                type="button"
+                class="outline-btn"
+                (click)="openFeedbackDialog(item)"
+              >
+                {{ ui.fillFeedback }}
+              </button>
             </li>
           }
         </ul>
@@ -151,3 +167,22 @@
     </section>
   </div>
 </section>
+
+<app-fill-feedback-dialog
+  [open]="feedbackDialogOpen"
+  [otherPersonName]="feedbackDialogItem?.otherPersonName ?? ''"
+  [sessionId]="feedbackDialogItem?.sessionId ?? null"
+  [meetingIdLabel]="ui.meetingIdLabel"
+  [ratingLabel]="ui.feedbackRatingLabel"
+  [commentLabel]="ui.feedbackCommentLabel"
+  [submitLabel]="ui.feedbackSubmit"
+  [cancelLabel]="ui.feedbackCancel"
+  [title]="ui.fillFeedbackTitle"
+  [ratingRequiredMessage]="ui.feedbackRatingRequired"
+  [commentRequiredMessage]="ui.feedbackCommentRequired"
+  [commentTooLongMessage]="ui.feedbackCommentTooLong"
+  [saving]="feedbackSaving"
+  [errorMessage]="feedbackSubmitError"
+  (cancelled)="closeFeedbackDialog()"
+  (submitted)="submitFeedback($event)"
+/>

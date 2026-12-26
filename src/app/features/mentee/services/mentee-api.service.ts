@@ -4,11 +4,15 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   CreateMentorshipRequest,
+  FeedbackHistoryItem,
   MenteeDashboardSummary,
+  MenteePendingFeedback,
   MenteeProfile,
+  MenteeSession,
   MentorDirectoryItem,
   MentorshipRequestCreated,
   RecommendedMentor,
+  SubmitMenteeFeedbackRequest,
   UpcomingSession,
   UpdateMenteeSkillsRequest
 } from '../models/mentee-dashboard';
@@ -33,6 +37,12 @@ export class MenteeApiService {
     return this.http.get<UpcomingSession[]>(`${this.baseUrl}/dashboard/upcoming-sessions`);
   }
 
+  getSessionsUpcoming(take?: number): Observable<MenteeSession[]> {
+    return this.http.get<MenteeSession[]>(`${this.baseUrl}/sessions/upcoming`, {
+      params: take == null ? undefined : { take: String(take) }
+    });
+  }
+
   getMentors(): Observable<MentorDirectoryItem[]> {
     return this.http.get<MentorDirectoryItem[]>(`${this.baseUrl}/mentors`);
   }
@@ -47,5 +57,20 @@ export class MenteeApiService {
 
   updateSkills(request: UpdateMenteeSkillsRequest): Observable<MenteeProfile> {
     return this.http.put<MenteeProfile>(`${this.baseUrl}/profile/skills`, request);
+  }
+
+  getPendingFeedback(): Observable<MenteePendingFeedback[]> {
+    return this.http.get<MenteePendingFeedback[]>(`${this.baseUrl}/feedback/pending`);
+  }
+
+  submitSessionFeedback(
+    sessionId: number,
+    request: SubmitMenteeFeedbackRequest
+  ): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/sessions/${sessionId}/feedback`, request);
+  }
+
+  getFeedbackHistory(): Observable<FeedbackHistoryItem[]> {
+    return this.http.get<FeedbackHistoryItem[]>(`${this.baseUrl}/feedback/history`);
   }
 }

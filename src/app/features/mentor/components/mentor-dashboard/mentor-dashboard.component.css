@@ -89,9 +89,10 @@
 .view-all {
   border: 0;
   background: transparent;
-  color: #b0a6c9;
+  color: var(--purple);
   font-weight: 700;
-  cursor: not-allowed;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 .empty {
@@ -106,6 +107,19 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.feedback-scroll {
+  max-height: 14rem;
+  overflow-y: auto;
+  padding-right: 0.25rem;
+}
+
+.success-message {
+  margin: 0 0 0.55rem;
+  color: #067647;
+  font-weight: 600;
+  font-size: 0.9rem;
 }
 
 .item-row {
@@ -166,6 +180,13 @@
   color: var(--purple);
   background: transparent;
   cursor: pointer;
+}
+
+.row-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .request-actions {

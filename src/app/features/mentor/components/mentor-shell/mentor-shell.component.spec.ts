@@ -66,15 +66,31 @@ describe('MentorShellComponent', () => {
 
   it('enables My mentees navigation', () => {
     fixture.detectChanges();
-    const link = fixture.nativeElement.querySelector(
-      'a.nav-item[href="/mentor/mentees"], a.nav-item[routerlink="/mentor/mentees"]'
-    ) as HTMLAnchorElement | null;
     const links = Array.from(
       fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
     );
     const menteesLink = links.find((item) => (item.textContent ?? '').includes('My mentees'));
     expect(menteesLink).toBeTruthy();
     expect(menteesLink?.classList.contains('disabled')).toBeFalse();
-    expect(link ?? menteesLink).toBeTruthy();
+  });
+
+  it('enables Sessions navigation', () => {
+    fixture.detectChanges();
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
+    );
+    const sessionsLink = links.find((item) => (item.textContent ?? '').includes('Sessions'));
+    expect(sessionsLink).toBeTruthy();
+    expect(sessionsLink?.classList.contains('disabled')).toBeFalse();
+  });
+
+  it('enables Feedback navigation', () => {
+    fixture.detectChanges();
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
+    );
+    const feedbackLink = links.find((item) => (item.textContent ?? '').includes('Feedback'));
+    expect(feedbackLink).toBeTruthy();
+    expect(feedbackLink?.getAttribute('href') || '').toContain('/mentor/feedback');
   });
 });

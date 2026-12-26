@@ -94,7 +94,7 @@
           <span class="panel-icon" aria-hidden="true">📅</span>
           {{ ui.upcomingSessionsTitle }}
         </h2>
-        <button type="button" class="view-all" disabled>{{ ui.viewAll }} →</button>
+        <a routerLink="/mentee/sessions" class="view-all">{{ ui.viewAll }} →</a>
       </div>
 
       @if (sessionsState === 'loading') {
@@ -109,7 +109,9 @@
           @for (session of sessions; track session.id) {
             <li class="session-card">
               <div class="session-top">
-                <span class="session-badge" aria-hidden="true">🎥</span>
+                <span class="session-badge" aria-hidden="true">
+                  {{ isOnlineMeeting(session.meetingType) ? '🎥' : '📍' }}
+                </span>
                 <div>
                   <p class="session-title">{{ session.title }}</p>
                   <p class="session-time">
@@ -118,11 +120,54 @@
                   <p class="session-with">{{ ui.withPrefix }} {{ session.mentorName }}</p>
                 </div>
               </div>
-              @if (session.meetingLink) {
+              @if (canJoin(session) && session.meetingLink) {
                 <a class="join-btn" [href]="session.meetingLink" target="_blank" rel="noopener noreferrer">
                   {{ ui.joinMeeting }}
                 </a>
+              } @else if (isOnlineMeeting(session.meetingType)) {
+                <button type="button" class="join-btn join-btn-disabled" disabled>
+                  {{ ui.joinMeeting }}
+                </button>
+              } @else {
+                <span class="join-na">{{ ui.joinNotAvailable }}</span>
               }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel feedback-panel">
+      <div class="panel-head">
+        <h2>{{ ui.pendingFeedbackTitle }}</h2>
+        <a routerLink="/mentee/feedback" class="view-all">{{ ui.viewHistory }}</a>
+      </div>
+      @if (feedbackSuccessMessage) {
+        <p class="success-message">{{ feedbackSuccessMessage }}</p>
+      }
+      @if (feedbackState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (feedbackState === 'error') {
+        <p class="section-error">{{ feedbackError }}</p>
+        <button type="button" class="link-btn" (click)="loadFeedback()">{{ ui.retry }}</button>
+      } @else if (feedback.length === 0) {
+        <p class="empty">{{ ui.noPendingFeedback }}</p>
+      } @else {
+        <ul class="item-list feedback-scroll">
+          @for (item of feedback; track trackFeedbackItem(item)) {
+            <li class="item-row">
+              <div class="avatar" aria-hidden="true">{{ getInitials(item.otherPersonName) }}</div>
+              <div class="item-body">
+                <p class="item-title">{{ item.otherPersonName }}</p>
+                <p class="item-meta">{{ ui.meetingIdLabel }}: {{ item.sessionId }}</p>
+              </div>
+              <button
+                type="button"
+                class="outline-btn"
+                (click)="openFeedbackDialog(item)"
+              >
+                {{ ui.fillFeedback }}
+              </button>
             </li>
           }
         </ul>
@@ -130,3 +175,22 @@
     </section>
   </div>
 </section>
+
+<app-fill-feedback-dialog
+  [open]="feedbackDialogOpen"
+  [otherPersonName]="feedbackDialogItem?.otherPersonName ?? ''"
+  [sessionId]="feedbackDialogItem?.sessionId ?? null"
+  [meetingIdLabel]="ui.meetingIdLabel"
+  [ratingLabel]="ui.feedbackRatingLabel"
+  [commentLabel]="ui.feedbackCommentLabel"
+  [submitLabel]="ui.feedbackSubmit"
+  [cancelLabel]="ui.feedbackCancel"
+  [title]="ui.fillFeedbackTitle"
+  [ratingRequiredMessage]="ui.feedbackRatingRequired"
+  [commentRequiredMessage]="ui.feedbackCommentRequired"
+  [commentTooLongMessage]="ui.feedbackCommentTooLong"
+  [saving]="feedbackSaving"
+  [errorMessage]="feedbackSubmitError"
+  (cancelled)="closeFeedbackDialog()"
+  (submitted)="submitFeedback($event)"
+/>

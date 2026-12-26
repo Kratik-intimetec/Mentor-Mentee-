@@ -69,4 +69,32 @@ describe('MenteeShellComponent', () => {
     expect(button.disabled).toBeFalse();
     expect(button.getAttribute('aria-label')).toBe('Notifications');
   });
+
+  it('links Sessions nav to /mentee/sessions', () => {
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector(
+      'a.nav-item[href="/mentee/sessions"], a[routerlink="/mentee/sessions"]'
+    ) as HTMLAnchorElement | null;
+    const fallback = Array.from(
+      fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
+    ).find((el) => (el.textContent ?? '').includes('Sessions'));
+
+    expect(link ?? fallback).withContext('Sessions nav link').not.toBeNull();
+    const target = link ?? fallback!;
+    expect(
+      target.getAttribute('href') || target.getAttribute('ng-reflect-router-link') || ''
+    ).toContain('sessions');
+  });
+
+  it('links Feedback nav to /mentee/feedback', () => {
+    fixture.detectChanges();
+    const links = Array.from(
+      fixture.nativeElement.querySelectorAll('a.nav-item') as NodeListOf<HTMLAnchorElement>
+    );
+    const feedbackLink = links.find((el) => (el.textContent ?? '').includes('Feedback'));
+    expect(feedbackLink).withContext('Feedback nav link').not.toBeNull();
+    expect(
+      feedbackLink!.getAttribute('href') || feedbackLink!.getAttribute('ng-reflect-router-link') || ''
+    ).toContain('feedback');
+  });
 });

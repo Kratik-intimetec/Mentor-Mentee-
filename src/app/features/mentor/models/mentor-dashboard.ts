@@ -4,14 +4,16 @@ export interface MentorDashboardSummary {
   activeMenteeCount: number;
   sessionsThisWeekCount: number;
   pendingRequestCount: number;
-  averageRating: number | null;
+  averageRating: number;
 }
 
 export interface MentorUpcomingSession {
   id: number;
+  topic: string;
   menteeName: string;
   startsAtUtc: string;
   durationMinutes: number;
+  meetingType: string;
   meetingLink: string | null;
 }
 
@@ -24,13 +26,75 @@ export interface MentorMenteeRequest {
 export interface MentorMentee {
   menteeUserId: number;
   name: string;
+  email: string;
   skills: string[];
+}
+
+export type ScheduleMeetingType = 'Offline' | 'Online';
+
+export interface ScheduleMeetingMentee {
+  menteeUserId: number;
+  name: string;
+  email: string;
+}
+
+export interface ScheduleMeetingDraft {
+  meetingTopic: string;
+  dateTime: string;
+  durationMinutes: number;
+  meetingType: ScheduleMeetingType;
+  meetingLink: string;
+  menteeUserIds: number[];
+}
+
+export interface CreateMentorSessionRequest {
+  topic: string;
+  startTimeUtc: string;
+  durationMinutes: number;
+  meetingType: ScheduleMeetingType;
+  meetingLink: string | null;
+  menteeUserIds: number[];
+}
+
+export type RescheduleMentorSessionRequest = CreateMentorSessionRequest;
+
+export interface MentorSessionParticipant {
+  menteeUserId: number;
+  name: string;
+  email: string;
+}
+
+export interface MentorSession {
+  id: number;
+  topic: string;
+  startTimeUtc: string;
+  durationMinutes: number;
+  meetingType: string;
+  meetingLink: string | null;
+  participants: MentorSessionParticipant[];
 }
 
 export interface MentorPendingFeedback {
   sessionId: number;
-  menteeName: string;
-  sessionStartsAtUtc: string;
+  otherPersonUserId: number;
+  otherPersonName: string;
+}
+
+export interface SubmitMentorFeedbackRequest {
+  menteeId: number;
+  rating: number;
+  comment: string;
+}
+
+export interface FeedbackHistoryItem {
+  id: number;
+  sessionId: number;
+  otherPersonName: string;
+  sessionTopic: string;
+  sessionDateUtc: string;
+  rating: number;
+  comment: string;
+  submittedAtUtc: string;
 }
 
 export interface MentorCertificateSummary {

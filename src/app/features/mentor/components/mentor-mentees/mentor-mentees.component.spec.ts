@@ -35,7 +35,7 @@ describe('MentorMenteesComponent', () => {
 
   it('renders accepted mentees', () => {
     mentorApi.getMentees.and.returnValue(
-      of([{ menteeUserId: 20, name: 'Yash Gupta', skills: ['Python'] }])
+      of([{ menteeUserId: 20, name: 'Yash Gupta', email: 'yash@example.com', skills: ['Python'] }])
     );
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';

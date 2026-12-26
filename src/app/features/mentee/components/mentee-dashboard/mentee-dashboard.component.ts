@@ -2,12 +2,23 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import {
+  FillFeedbackDialogComponent,
+  FillFeedbackSubmitPayload
+} from '../../../../shared/components/fill-feedback-dialog/fill-feedback-dialog.component';
+import { AppConstants } from '../../../../shared/constants/app.constants';
 import { MenteeUiConstants } from '../../../../shared/constants/mentee-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
+import {
+  canJoinOnlineSession,
+  isOnlineMeeting
+} from '../../../../shared/utils/join-window';
 import { formatSessionLocal } from '../../../../shared/utils/local-time';
 import {
   MenteeDashboardSummary,
+  MenteePendingFeedback,
   RecommendedMentor,
   UpcomingSession
 } from '../../models/mentee-dashboard';
@@ -18,7 +29,7 @@ type SectionState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-mentee-dashboard',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, FillFeedbackDialogComponent],
   templateUrl: './mentee-dashboard.component.html',
   styleUrl: './mentee-dashboard.component.css'
 })
@@ -30,23 +41,54 @@ export class MenteeDashboardComponent implements OnInit {
   readonly ui = MenteeUiConstants;
   readonly getInitials = getInitials;
   readonly formatSessionLocal = formatSessionLocal;
+  readonly isOnlineMeeting = isOnlineMeeting;
 
   summaryState: SectionState = 'loading';
   mentorsState: SectionState = 'loading';
   sessionsState: SectionState = 'loading';
+  feedbackState: SectionState = 'loading';
 
   summary: MenteeDashboardSummary | null = null;
   mentors: RecommendedMentor[] = [];
   sessions: UpcomingSession[] = [];
+  feedback: MenteePendingFeedback[] = [];
 
   summaryError = '';
   mentorsError = '';
   sessionsError = '';
+  feedbackError = '';
+  /** Ticked so Join enablement re-evaluates without a full reload. */
+  nowMs = Date.now();
+
+  feedbackDialogOpen = false;
+  feedbackDialogItem: MenteePendingFeedback | null = null;
+  feedbackSaving = false;
+  feedbackSubmitError = '';
+  feedbackSuccessMessage = '';
 
   ngOnInit(): void {
     this.loadSummary();
     this.loadMentors();
     this.loadSessions();
+    this.loadFeedback();
+    interval(AppConstants.joinWindowRefreshIntervalMs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.nowMs = Date.now();
+      });
+    interval(AppConstants.pendingFeedbackPollIntervalMs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadFeedback(true));
+  }
+
+  canJoin(session: UpcomingSession): boolean {
+    return canJoinOnlineSession(
+      session.meetingType,
+      session.meetingLink,
+      session.startsAtUtc,
+      session.durationMinutes,
+      this.nowMs
+    );
   }
 
   loadSummary(): void {
@@ -88,9 +130,89 @@ export class MenteeDashboardComponent implements OnInit {
       .subscribe({
         next: (sessions) => {
           this.sessions = sessions;
+          this.nowMs = Date.now();
           this.sessionsState = 'ready';
         },
         error: (error: HttpErrorResponse) => this.handleSectionError(error, 'sessions')
+      });
+  }
+
+  loadFeedback(silent = false): void {
+    if (!silent) {
+      this.feedbackState = 'loading';
+      this.feedbackError = '';
+    }
+    this.menteeApi
+      .getPendingFeedback()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (feedback) => {
+          this.feedback = feedback;
+          this.feedbackState = 'ready';
+        },
+        error: (error: HttpErrorResponse) => {
+          if (silent && this.feedbackState === 'ready') {
+            return;
+          }
+          this.handleSectionError(error, 'feedback');
+        }
+      });
+  }
+
+  openFeedbackDialog(item: MenteePendingFeedback): void {
+    this.feedbackDialogItem = item;
+    this.feedbackSubmitError = '';
+    this.feedbackSuccessMessage = '';
+    this.feedbackSaving = false;
+    this.feedbackDialogOpen = true;
+  }
+
+  closeFeedbackDialog(): void {
+    if (this.feedbackSaving) {
+      return;
+    }
+    this.feedbackDialogOpen = false;
+    this.feedbackDialogItem = null;
+    this.feedbackSubmitError = '';
+  }
+
+  submitFeedback(payload: FillFeedbackSubmitPayload): void {
+    const item = this.feedbackDialogItem;
+    if (!item || this.feedbackSaving) {
+      return;
+    }
+
+    this.feedbackSaving = true;
+    this.feedbackSubmitError = '';
+    this.menteeApi
+      .submitSessionFeedback(item.sessionId, {
+        rating: payload.rating,
+        comment: payload.comment
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedbackSaving = false;
+          this.feedback = this.feedback.filter(
+            (entry) =>
+              !(
+                entry.sessionId === item.sessionId &&
+                entry.otherPersonUserId === item.otherPersonUserId
+              )
+          );
+          this.feedbackDialogOpen = false;
+          this.feedbackDialogItem = null;
+          this.feedbackSuccessMessage = this.ui.feedbackSubmitSuccess;
+        },
+        error: (error: HttpErrorResponse) => {
+          this.feedbackSaving = false;
+          if (error.status === 401) {
+            this.authService.handleUnauthorized();
+            return;
+          }
+          const body = error.error as { message?: string } | undefined;
+          this.feedbackSubmitError = body?.message ?? this.ui.feedbackSubmitFailed;
+        }
       });
   }
 
@@ -111,9 +233,13 @@ export class MenteeDashboardComponent implements OnInit {
     return fullName.trim().split(/\s+/)[0] ?? '';
   }
 
+  trackFeedbackItem(item: MenteePendingFeedback): string {
+    return `${item.sessionId}-${item.otherPersonUserId}`;
+  }
+
   private handleSectionError(
     error: HttpErrorResponse,
-    section: 'summary' | 'mentors' | 'sessions'
+    section: 'summary' | 'mentors' | 'sessions' | 'feedback'
   ): void {
     if (error.status === 401 || error.status === 403) {
       this.authService.handleUnauthorized();
@@ -126,9 +252,12 @@ export class MenteeDashboardComponent implements OnInit {
     } else if (section === 'mentors') {
       this.mentorsState = 'error';
       this.mentorsError = this.ui.loadFailed;
-    } else {
+    } else if (section === 'sessions') {
       this.sessionsState = 'error';
       this.sessionsError = this.ui.loadFailed;
+    } else {
+      this.feedbackState = 'error';
+      this.feedbackError = this.ui.loadFailed;
     }
   }
 }

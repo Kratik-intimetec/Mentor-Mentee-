@@ -1,10 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Observable } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
+import { Observable, interval } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import {
+  FillFeedbackDialogComponent,
+  FillFeedbackSubmitPayload
+} from '../../../../shared/components/fill-feedback-dialog/fill-feedback-dialog.component';
+import { AppConstants } from '../../../../shared/constants/app.constants';
 import { MentorUiConstants } from '../../../../shared/constants/mentor-ui.constants';
 import { getInitials } from '../../../../shared/utils/initials';
+import {
+  canJoinOnlineSession,
+  isOnlineMeeting
+} from '../../../../shared/utils/join-window';
 import { formatSessionLocal } from '../../../../shared/utils/local-time';
 import {
   MentorDashboardSummary,
@@ -19,6 +29,7 @@ type SectionState = 'loading' | 'ready' | 'error';
 @Component({
   selector: 'app-mentor-dashboard',
   standalone: true,
+  imports: [RouterLink, FillFeedbackDialogComponent],
   templateUrl: './mentor-dashboard.component.html',
   styleUrl: './mentor-dashboard.component.css'
 })
@@ -26,10 +37,12 @@ export class MentorDashboardComponent implements OnInit {
   private readonly mentorApi = inject(MentorApiService);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
   readonly ui = MentorUiConstants;
   readonly getInitials = getInitials;
   readonly formatSessionLocal = formatSessionLocal;
+  readonly isOnlineMeeting = isOnlineMeeting;
 
   summaryState: SectionState = 'loading';
   sessionsState: SectionState = 'loading';
@@ -46,12 +59,38 @@ export class MentorDashboardComponent implements OnInit {
   requestsError = '';
   feedbackError = '';
   processingRequestId: number | null = null;
+  /** Ticked so Join enablement re-evaluates without a full reload. */
+  nowMs = Date.now();
+
+  feedbackDialogOpen = false;
+  feedbackDialogItem: MentorPendingFeedback | null = null;
+  feedbackSaving = false;
+  feedbackSubmitError = '';
+  feedbackSuccessMessage = '';
 
   ngOnInit(): void {
     this.loadSummary();
     this.loadSessions();
     this.loadRequests();
     this.loadFeedback();
+    interval(AppConstants.joinWindowRefreshIntervalMs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.nowMs = Date.now();
+      });
+    interval(AppConstants.pendingFeedbackPollIntervalMs)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.loadFeedback(true));
+  }
+
+  canJoin(session: MentorUpcomingSession): boolean {
+    return canJoinOnlineSession(
+      session.meetingType,
+      session.meetingLink,
+      session.startsAtUtc,
+      session.durationMinutes,
+      this.nowMs
+    );
   }
 
   loadSummary(): void {
@@ -78,6 +117,7 @@ export class MentorDashboardComponent implements OnInit {
       .subscribe({
         next: (sessions) => {
           this.sessions = sessions;
+          this.nowMs = Date.now();
           this.sessionsState = 'ready';
         },
         error: (error: HttpErrorResponse) => this.handleError(error, 'sessions')
@@ -99,9 +139,11 @@ export class MentorDashboardComponent implements OnInit {
       });
   }
 
-  loadFeedback(): void {
-    this.feedbackState = 'loading';
-    this.feedbackError = '';
+  loadFeedback(silent = false): void {
+    if (!silent) {
+      this.feedbackState = 'loading';
+      this.feedbackError = '';
+    }
     this.mentorApi
       .getPendingFeedback()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -110,8 +152,77 @@ export class MentorDashboardComponent implements OnInit {
           this.feedback = feedback;
           this.feedbackState = 'ready';
         },
-        error: (error: HttpErrorResponse) => this.handleError(error, 'feedback')
+        error: (error: HttpErrorResponse) => {
+          if (silent && this.feedbackState === 'ready') {
+            return;
+          }
+          this.handleError(error, 'feedback');
+        }
       });
+  }
+
+  openFeedbackDialog(item: MentorPendingFeedback): void {
+    this.feedbackDialogItem = item;
+    this.feedbackSubmitError = '';
+    this.feedbackSuccessMessage = '';
+    this.feedbackSaving = false;
+    this.feedbackDialogOpen = true;
+  }
+
+  closeFeedbackDialog(): void {
+    if (this.feedbackSaving) {
+      return;
+    }
+    this.feedbackDialogOpen = false;
+    this.feedbackDialogItem = null;
+    this.feedbackSubmitError = '';
+  }
+
+  submitFeedback(payload: FillFeedbackSubmitPayload): void {
+    const item = this.feedbackDialogItem;
+    if (!item || this.feedbackSaving) {
+      return;
+    }
+
+    this.feedbackSaving = true;
+    this.feedbackSubmitError = '';
+    this.mentorApi
+      .submitSessionFeedback(item.sessionId, {
+        menteeId: item.otherPersonUserId,
+        rating: payload.rating,
+        comment: payload.comment
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.feedbackSaving = false;
+          this.feedback = this.feedback.filter(
+            (entry) =>
+              !(
+                entry.sessionId === item.sessionId &&
+                entry.otherPersonUserId === item.otherPersonUserId
+              )
+          );
+          this.feedbackDialogOpen = false;
+          this.feedbackDialogItem = null;
+          this.feedbackSuccessMessage = this.ui.feedbackSubmitSuccess;
+        },
+        error: (error: HttpErrorResponse) => {
+          this.feedbackSaving = false;
+          if (error.status === 401) {
+            this.authService.handleUnauthorized();
+            return;
+          }
+          const body = error.error as { message?: string } | undefined;
+          this.feedbackSubmitError = body?.message ?? this.ui.feedbackSubmitFailed;
+        }
+      });
+  }
+
+  rescheduleSession(sessionId: number): void {
+    void this.router.navigate(['/mentor/sessions'], {
+      queryParams: { reschedule: sessionId }
+    });
   }
 
   acceptRequest(requestId: number): void {
@@ -155,19 +266,12 @@ export class MentorDashboardComponent implements OnInit {
     return fullName.trim().split(/\s+/)[0] ?? '';
   }
 
-  formatFeedbackDate(startsAtUtc: string): string {
-    const date = new Date(startsAtUtc);
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-    return new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric'
-    }).format(date);
-  }
-
   skillsLabel(skills: string[]): string {
     return skills.join(', ');
+  }
+
+  trackFeedbackItem(item: MentorPendingFeedback): string {
+    return `${item.sessionId}-${item.otherPersonUserId}`;
   }
 
   private handleError(
