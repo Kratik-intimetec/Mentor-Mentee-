@@ -1,0 +1,41 @@
+<section class="mentorships-page">
+  <header class="page-head">
+    <h1>{{ ui.mentorshipsTitle }}</h1>
+    <p class="subtitle">{{ ui.mentorshipsSubtitle }}</p>
+  </header>
+
+  @if (actionError) {
+    <p class="error">{{ actionError }}</p>
+  }
+
+  @if (state === 'loading') {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (state === 'error') {
+    <p class="error">{{ loadError }}</p>
+    <button type="button" class="link-btn" (click)="loadMentors()">{{ ui.retry }}</button>
+  } @else if (mentors.length === 0) {
+    <p class="muted">{{ ui.noMentorsAvailable }}</p>
+  } @else {
+    <ul class="mentor-list">
+      @for (mentor of mentors; track mentor.userId) {
+        <li class="mentor-card">
+          <div class="avatar" aria-hidden="true">{{ getInitials(mentor.name) }}</div>
+          <div class="body">
+            <p class="name">{{ mentor.name }}</p>
+            <p class="meta">{{ mentorMeta(mentor) }}</p>
+          </div>
+          <div class="actions">
+            <button
+              type="button"
+              class="primary-btn"
+              [disabled]="!mentor.canSendRequest || sendingMentorId === mentor.userId"
+              (click)="sendRequest(mentor)"
+            >
+              {{ requestLabel(mentor) }}
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

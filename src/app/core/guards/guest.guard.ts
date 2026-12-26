@@ -6,9 +6,9 @@ export const guestGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
-  if (!authService.isAuthenticated()) {
-    return true;
+  if (authService.isAuthenticated()) {
+    return router.createUrlTree([authService.getHomeRoute()]);
   }
 
-  return router.createUrlTree(['/dashboard']);
+  return true;
 };

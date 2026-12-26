@@ -35,26 +35,62 @@ describe('AuthService', () => {
   });
 
   it('stores the token only when login succeeds and a token is returned', () => {
-    service.login({ email: 'demo@example.com', password: 'Password123!' }).subscribe();
+    service.login({ email: 'test@example.com', password: 'Password123!' }).subscribe();
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
     expect(req.request.method).toBe('POST');
-    req.flush({ userId: 1, email: 'demo@example.com', fullName: 'Demo', token: 'jwt-token' });
+    req.flush({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: 'jwt-token' });
 
     expect(service.getToken()).toBe('jwt-token');
   });
 
+  it('stores the token when register succeeds', () => {
+    service
+      .register({
+        name: 'Test User',
+        email: 'test@example.com',
+        contactNumber: '9876543210',
+        password: 'Password123!',
+        role: 'Mentee',
+        skillIds: [1]
+      })
+      .subscribe();
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/auth/register`);
+    expect(req.request.method).toBe('POST');
+    req.flush({
+      userId: 2,
+      email: 'test@example.com',
+      fullName: 'Test User',
+      role: 'Mentee',
+      token: 'register-token'
+    });
+
+    expect(service.getToken()).toBe('register-token');
+  });
+
+  it('loads skills from GET /skills', () => {
+    service.getSkills().subscribe((skills) => {
+      expect(skills.length).toBe(1);
+      expect(skills[0].name).toBe('Python');
+    });
+
+    const req = httpMock.expectOne(`${environment.apiUrl}/skills`);
+    expect(req.request.method).toBe('GET');
+    req.flush([{ id: 1, name: 'Python' }]);
+  });
+
   it('does not store a token when login succeeds without a token', () => {
-    service.login({ email: 'demo@example.com', password: 'Password123!' }).subscribe();
+    service.login({ email: 'test@example.com', password: 'Password123!' }).subscribe();
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
-    req.flush({ userId: 1, email: 'demo@example.com', fullName: 'Demo', token: '' });
+    req.flush({ userId: 1, email: 'test@example.com', fullName: 'Test User', token: '' });
 
     expect(service.getToken()).toBeNull();
   });
 
   it('does not store a token when login fails', () => {
-    service.login({ email: 'demo@example.com', password: 'wrong' }).subscribe({ error: () => undefined });
+    service.login({ email: 'test@example.com', password: 'wrong' }).subscribe({ error: () => undefined });
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/login`);
     req.flush({ message: 'Invalid email or password.' }, { status: 401, statusText: 'Unauthorized' });
@@ -101,7 +137,7 @@ describe('AuthService', () => {
 
     const req = httpMock.expectOne(`${environment.apiUrl}/auth/me`);
     expect(req.request.method).toBe('GET');
-    req.flush({ userId: 1, email: 'demo@example.com', fullName: 'Demo User' });
+    req.flush({ userId: 1, email: 'test@example.com', fullName: 'Test User' });
   });
 
   it('clears the token and navigates to /login on handleUnauthorized', () => {

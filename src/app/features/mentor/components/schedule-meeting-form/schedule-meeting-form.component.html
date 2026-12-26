@@ -1,0 +1,128 @@
+<form class="schedule-card" [formGroup]="form" (ngSubmit)="onScheduleMeeting()">
+  <div class="schedule-grid">
+    <fieldset class="column meeting-column">
+      <legend class="sr-only">{{ ui.scheduleMeetingTopicLabel }}</legend>
+
+      <label class="field">
+        <span class="label">{{ ui.scheduleMeetingIdLabel }}</span>
+        <input
+          type="text"
+          formControlName="meetingId"
+          [placeholder]="ui.scheduleReadonlyPlaceholder"
+          readonly
+        />
+      </label>
+
+      <label class="field">
+        <span class="label">{{ ui.scheduleMeetingTopicLabel }}</span>
+        <textarea formControlName="meetingTopic" rows="3"></textarea>
+      </label>
+
+      <label class="field">
+        <span class="label">{{ ui.scheduleDateTimeLabel }}</span>
+        <input type="datetime-local" formControlName="dateTime" />
+      </label>
+
+      <label class="field">
+        <span class="label">{{ ui.scheduleDurationLabel }}</span>
+        <input type="number" formControlName="durationMinutes" min="1" step="1" />
+      </label>
+
+      <div class="field">
+        <span class="label" id="meeting-type-label">{{ ui.scheduleMeetingTypeLabel }}</span>
+        <div
+          class="type-toggle"
+          role="radiogroup"
+          aria-labelledby="meeting-type-label"
+        >
+          <button
+            type="button"
+            class="type-option"
+            role="radio"
+            [attr.aria-checked]="isOffline"
+            [class.active]="isOffline"
+            (click)="selectMeetingType('Offline')"
+          >
+            <span class="type-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M4 20V9l8-5 8 5v11"></path>
+                <path d="M9 20v-6h6v6"></path>
+              </svg>
+            </span>
+            {{ ui.scheduleMeetingTypeOffline }}
+          </button>
+          <button
+            type="button"
+            class="type-option"
+            role="radio"
+            [attr.aria-checked]="!isOffline"
+            [class.active]="!isOffline"
+            (click)="selectMeetingType('Online')"
+          >
+            <span class="type-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="3" y="7" width="12" height="10" rx="2"></rect>
+                <path d="M15 11l5-3v8l-5-3z"></path>
+              </svg>
+            </span>
+            {{ ui.scheduleMeetingTypeOnline }}
+          </button>
+        </div>
+      </div>
+
+      @if (isOffline) {
+        <label class="field">
+          <span class="label">{{ ui.scheduleVenueLabel }}</span>
+          <input
+            type="text"
+            formControlName="venue"
+            [placeholder]="ui.scheduleVenuePlaceholder"
+          />
+        </label>
+      } @else {
+        <label class="field">
+          <span class="label">{{ ui.scheduleMeetingLinkLabel }}</span>
+          <input
+            type="url"
+            formControlName="meetingLink"
+            [placeholder]="ui.scheduleMeetingLinkPlaceholder"
+          />
+        </label>
+      }
+
+      @if (submitError()) {
+        <p class="form-error" role="alert">{{ submitError() }}</p>
+      }
+
+      <button type="submit" class="primary-btn" [disabled]="submitting()">
+        {{ submitLabel() }}
+      </button>
+    </fieldset>
+
+    <section class="column mentees-column" aria-labelledby="mentees-heading">
+      <h2 id="mentees-heading" class="mentees-heading">{{ ui.scheduleMenteesHeading }}</h2>
+      <p class="mentees-hint">{{ ui.scheduleSelectMenteesHint }}</p>
+      @if (mentees().length === 0) {
+        <p class="empty-mentees">{{ ui.scheduleNoMentees }}</p>
+      } @else {
+        <ul class="mentee-list">
+          @for (mentee of mentees(); track mentee.menteeUserId) {
+            <li class="mentee-item" [class.selected]="isMenteeSelected(mentee.menteeUserId)">
+              <label class="mentee-select">
+                <input
+                  type="checkbox"
+                  [checked]="isMenteeSelected(mentee.menteeUserId)"
+                  (change)="toggleMentee(mentee.menteeUserId)"
+                />
+                <span class="mentee-text">
+                  <span class="mentee-name">{{ mentee.name }}</span>
+                  <span class="mentee-email">{{ mentee.email }}</span>
+                </span>
+              </label>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</form>

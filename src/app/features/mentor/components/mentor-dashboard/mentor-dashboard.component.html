@@ -1,0 +1,188 @@
+<section class="dashboard">
+  <header class="welcome">
+    @if (summaryState === 'ready' && summary) {
+      <h1>
+        {{ ui.welcomePrefix }} {{ firstName(summary.name) }}{{ ui.welcomeSuffix }}
+        <span class="wave" aria-hidden="true">👋</span>
+      </h1>
+    } @else if (summaryState === 'loading') {
+      <h1>{{ ui.loading }}</h1>
+    } @else {
+      <h1>Welcome</h1>
+      <p class="section-error">{{ summaryError }}</p>
+      <button type="button" class="link-btn" (click)="loadSummary()">{{ ui.retry }}</button>
+    }
+    <p class="subtitle">{{ ui.welcomeSubtitle }}</p>
+  </header>
+
+  <div class="summary-row">
+    <article class="summary-card">
+      <p class="label">{{ ui.cardActiveMentees }}</p>
+      <p class="value">{{ summaryState === 'ready' && summary ? summary.activeMenteeCount : '…' }}</p>
+    </article>
+    <article class="summary-card">
+      <p class="label">{{ ui.cardSessionsThisWeek }}</p>
+      <p class="value">{{ summaryState === 'ready' && summary ? summary.sessionsThisWeekCount : '…' }}</p>
+    </article>
+    <article class="summary-card">
+      <p class="label">{{ ui.cardPendingRequests }}</p>
+      <p class="value">{{ summaryState === 'ready' && summary ? summary.pendingRequestCount : '…' }}</p>
+    </article>
+    <article class="summary-card">
+      <p class="label">{{ ui.cardAverageRating }}</p>
+      <p class="value">
+        @if (summaryState === 'ready' && summary) {
+          {{ summary.averageRating }} {{ ui.starsLabel }}
+        } @else {
+          …
+        }
+      </p>
+    </article>
+  </div>
+
+  <div class="panels">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ ui.upcomingSessionsTitle }}</h2>
+        <a routerLink="/mentor/sessions" class="view-all">{{ ui.viewAll }}</a>
+      </div>
+      @if (sessionsState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (sessionsState === 'error') {
+        <p class="section-error">{{ sessionsError }}</p>
+        <button type="button" class="link-btn" (click)="loadSessions()">{{ ui.retry }}</button>
+      } @else if (sessions.length === 0) {
+        <p class="empty">{{ ui.noUpcomingSessions }}</p>
+      } @else {
+        <ul class="item-list">
+          @for (session of sessions; track session.id) {
+            <li class="item-row">
+              <div class="avatar" aria-hidden="true">{{ getInitials(session.topic) }}</div>
+              <div class="item-body">
+                <p class="item-title">{{ session.topic }}</p>
+                <p class="item-meta">
+                  {{ formatSessionLocal(session.startsAtUtc, session.durationMinutes) }}
+                </p>
+              </div>
+              <div class="row-actions">
+                @if (canJoin(session) && session.meetingLink) {
+                  <a class="primary-btn" [href]="session.meetingLink" target="_blank" rel="noopener noreferrer">
+                    {{ ui.joinMeeting }}
+                  </a>
+                } @else if (isOnlineMeeting(session.meetingType)) {
+                  <button type="button" class="primary-btn" disabled>
+                    {{ ui.joinMeeting }}
+                  </button>
+                }
+                <button type="button" class="outline-btn" (click)="rescheduleSession(session.id)">
+                  {{ ui.reschedule }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>{{ ui.menteeRequestsTitle }}</h2>
+        <button type="button" class="view-all" disabled>{{ ui.viewAll }}</button>
+      </div>
+      @if (requestsState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (requestsState === 'error') {
+        <p class="section-error">{{ requestsError }}</p>
+        <button type="button" class="link-btn" (click)="loadRequests()">{{ ui.retry }}</button>
+      } @else if (requests.length === 0) {
+        <p class="empty">{{ ui.noMenteeRequests }}</p>
+      } @else {
+        <ul class="item-list">
+          @for (request of requests; track request.id) {
+            <li class="item-row">
+              <div class="avatar" aria-hidden="true">{{ getInitials(request.menteeName) }}</div>
+              <div class="item-body">
+                <p class="item-title">{{ request.menteeName }}</p>
+                <p class="item-meta">{{ ui.wantsHelpWith }} {{ skillsLabel(request.requestedSkills) }}</p>
+              </div>
+              <div class="request-actions">
+                <button
+                  type="button"
+                  class="primary-btn"
+                  [disabled]="processingRequestId === request.id"
+                  (click)="acceptRequest(request.id)"
+                >
+                  {{ ui.accept }}
+                </button>
+                <button
+                  type="button"
+                  class="outline-btn"
+                  [disabled]="processingRequestId === request.id"
+                  (click)="rejectRequest(request.id)"
+                >
+                  {{ ui.reject }}
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section class="panel feedback-panel">
+      <div class="panel-head">
+        <h2>{{ ui.pendingFeedbackTitle }}</h2>
+        <a routerLink="/mentor/feedback" class="view-all">{{ ui.viewHistory }}</a>
+      </div>
+      @if (feedbackSuccessMessage) {
+        <p class="success-message">{{ feedbackSuccessMessage }}</p>
+      }
+      @if (feedbackState === 'loading') {
+        <p class="empty">{{ ui.loading }}</p>
+      } @else if (feedbackState === 'error') {
+        <p class="section-error">{{ feedbackError }}</p>
+        <button type="button" class="link-btn" (click)="loadFeedback()">{{ ui.retry }}</button>
+      } @else if (feedback.length === 0) {
+        <p class="empty">{{ ui.noPendingFeedback }}</p>
+      } @else {
+        <ul class="item-list feedback-scroll">
+          @for (item of feedback; track trackFeedbackItem(item)) {
+            <li class="item-row">
+              <div class="avatar" aria-hidden="true">{{ getInitials(item.otherPersonName) }}</div>
+              <div class="item-body">
+                <p class="item-title">{{ item.otherPersonName }}</p>
+                <p class="item-meta">{{ ui.meetingIdLabel }}: {{ item.sessionId }}</p>
+              </div>
+              <button
+                type="button"
+                class="outline-btn"
+                (click)="openFeedbackDialog(item)"
+              >
+                {{ ui.fillFeedback }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</section>
+
+<app-fill-feedback-dialog
+  [open]="feedbackDialogOpen"
+  [otherPersonName]="feedbackDialogItem?.otherPersonName ?? ''"
+  [sessionId]="feedbackDialogItem?.sessionId ?? null"
+  [meetingIdLabel]="ui.meetingIdLabel"
+  [ratingLabel]="ui.feedbackRatingLabel"
+  [commentLabel]="ui.feedbackCommentLabel"
+  [submitLabel]="ui.feedbackSubmit"
+  [cancelLabel]="ui.feedbackCancel"
+  [title]="ui.fillFeedbackTitle"
+  [ratingRequiredMessage]="ui.feedbackRatingRequired"
+  [commentRequiredMessage]="ui.feedbackCommentRequired"
+  [commentTooLongMessage]="ui.feedbackCommentTooLong"
+  [saving]="feedbackSaving"
+  [errorMessage]="feedbackSubmitError"
+  (cancelled)="closeFeedbackDialog()"
+  (submitted)="submitFeedback($event)"
+/>

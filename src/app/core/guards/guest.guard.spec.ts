@@ -11,7 +11,11 @@ describe('guestGuard', () => {
   const state = {} as RouterStateSnapshot;
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['isAuthenticated']);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', [
+      'isAuthenticated',
+      'getHomeRoute'
+    ]);
+    authService.getHomeRoute.and.returnValue('/mentee/dashboard');
 
     TestBed.configureTestingModule({
       providers: [{ provide: AuthService, useValue: authService }]
@@ -28,12 +32,12 @@ describe('guestGuard', () => {
     expect(result).toBeTrue();
   });
 
-  it('returns a UrlTree to /dashboard when a token is present', () => {
+  it('returns a UrlTree to the role home route when a token is present', () => {
     authService.isAuthenticated.and.returnValue(true);
 
     const result = TestBed.runInInjectionContext(() => guestGuard(route, state));
 
     expect(result instanceof UrlTree).toBeTrue();
-    expect((result as UrlTree).toString()).toBe('/dashboard');
+    expect((result as UrlTree).toString()).toBe('/mentee/dashboard');
   });
 });
