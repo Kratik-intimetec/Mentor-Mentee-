@@ -93,7 +93,13 @@
             </button>
           </div>
           @if (showBasicError('password')) {
-            <span class="field-error">Password is required.</span>
+            <span class="field-error">
+              {{
+                basicForm.get('password')?.errors?.['required']
+                  ? ui.passwordRequired
+                  : ui.passwordTooShort
+              }}
+            </span>
           }
         </div>
 

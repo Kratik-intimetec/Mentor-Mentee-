@@ -12,8 +12,13 @@ describe('LoginComponent', () => {
   let router: Router;
 
   beforeEach(async () => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['login', 'getHomeRoute']);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', [
+      'login',
+      'getHomeRoute',
+      'hasQuizSession'
+    ]);
     authService.getHomeRoute.and.returnValue('/mentee/dashboard');
+    authService.hasQuizSession.and.returnValue(false);
 
     await TestBed.configureTestingModule({
       imports: [LoginComponent],

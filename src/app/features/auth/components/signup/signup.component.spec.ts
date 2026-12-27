@@ -20,9 +20,11 @@ describe('SignupComponent', () => {
       'createOrGetMentorQuiz',
       'submitMentorQuiz',
       'deleteFailedMentorRegistration',
-      'getHomeRoute'
+      'getHomeRoute',
+      'hasQuizSession'
     ]);
     authService.getHomeRoute.and.returnValue('/mentee/dashboard');
+    authService.hasQuizSession.and.returnValue(false);
     authService.getSkills.and.returnValue(
       of([
         { id: 1, name: 'Python' },

@@ -48,6 +48,10 @@ export class LoginComponent {
       next: (response) => {
         this.isSubmitting = false;
         if (response.token) {
+          if (response.tokenPurpose === 'quiz' || this.authService.hasQuizSession()) {
+            void this.router.navigate(['/signup'], { queryParams: { resumeQuiz: '1' } });
+            return;
+          }
           void this.router.navigate([this.authService.getHomeRoute()]);
           return;
         }

@@ -78,7 +78,7 @@ export class SignupComponent implements OnInit {
       '',
       [Validators.required, Validators.pattern(AuthUiConstants.contactNumberPattern)]
     ],
-    password: ['', Validators.required],
+    password: ['', [Validators.required, Validators.minLength(AuthUiConstants.passwordMinLength)]],
     role: ['Mentee' as SignupRole, Validators.required]
   });
 
@@ -90,7 +90,10 @@ export class SignupComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    // Skills load when the role-specific dropdown opens (per product flow).
+    if (this.authService.hasQuizSession()) {
+      this.step = 3;
+      this.loadQuiz();
+    }
   }
 
   get selectedRole(): SignupRole {
