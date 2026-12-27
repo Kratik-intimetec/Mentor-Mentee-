@@ -82,6 +82,8 @@ export class SignupComponent implements OnInit {
   ngOnInit(): void {
     if (this.authService.hasQuizSession()) {
       this.step = 3;
+      // Quiz tokens are mentor onboarding; sync role from the token for step labels.
+      this.basicForm.patchValue({ role: this.authService.getRole() ?? 'Mentor' });
     }
   }
 

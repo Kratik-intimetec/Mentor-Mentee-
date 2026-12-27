@@ -21,10 +21,12 @@ describe('SignupComponent', () => {
       'submitMentorQuiz',
       'deleteFailedMentorRegistration',
       'getHomeRoute',
-      'hasQuizSession'
+      'hasQuizSession',
+      'getRole'
     ]);
     authService.getHomeRoute.and.returnValue('/mentee/dashboard');
     authService.hasQuizSession.and.returnValue(false);
+    authService.getRole.and.returnValue(null);
     authService.getSkills.and.returnValue(
       of([
         { id: 1, name: 'Python' },
@@ -210,8 +212,19 @@ describe('SignupComponent', () => {
 
   it('resumes quiz step when a quiz token is already in session', () => {
     authService.hasQuizSession.and.returnValue(true);
+    authService.getRole.and.returnValue('Mentor');
+    authService.createOrGetMentorQuiz.calls.reset();
     component.ngOnInit();
+    fixture.detectChanges();
+
     expect(component.step as number).toBe(3);
+    expect(component.selectedRole).toBe('Mentor');
+    expect(authService.createOrGetMentorQuiz).toHaveBeenCalled();
+
+    const quizStep = fixture.nativeElement.querySelector('app-signup-quiz-step') as HTMLElement | null;
+    expect(quizStep).not.toBeNull();
+    expect(quizStep?.textContent).toContain('Q1?');
+    expect(quizStep?.textContent).toContain('Skill Quiz');
   });
 
   it('navigates to mentee dashboard when Continue is clicked', () => {

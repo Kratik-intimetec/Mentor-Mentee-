@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, interval, of, switchMap } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { catchError, map } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth.service';
 import {
   FillFeedbackDialogComponent,
@@ -69,6 +69,8 @@ export class MentorDashboardComponent implements OnInit {
   feedbackSaving = false;
   feedbackSubmitError = '';
   feedbackSuccessMessage = '';
+  /** Bumped to ignore in-flight pending-feedback responses after submit. */
+  private feedbackLoadGeneration = 0;
 
   ngOnInit(): void {
     this.loadSummary();
@@ -82,30 +84,10 @@ export class MentorDashboardComponent implements OnInit {
       });
     interval(AppConstants.pendingFeedbackPollIntervalMs)
       .pipe(
-        switchMap(() => {
-          if (this.feedbackSaving) {
-            return of(null);
-          }
-          return this.mentorApi.getPendingFeedback().pipe(
-            catchError((error: HttpErrorResponse) => {
-              if (error.status === 401 || error.status === 403) {
-                this.authService.handleUnauthorized();
-              } else if (this.feedbackState !== 'ready') {
-                this.handleError(error, 'feedback');
-              }
-              return of(null);
-            })
-          );
-        }),
+        switchMap(() => this.fetchPendingFeedback(true)),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((feedback) => {
-        if (feedback == null || this.feedbackSaving) {
-          return;
-        }
-        this.feedback = feedback;
-        this.feedbackState = 'ready';
-      });
+      .subscribe((result) => this.applyPendingFeedback(result));
   }
 
   canJoin(session: MentorUpcomingSession): boolean {
@@ -165,31 +147,9 @@ export class MentorDashboardComponent implements OnInit {
   }
 
   loadFeedback(silent = false): void {
-    if (this.feedbackSaving) {
-      return;
-    }
-    if (!silent) {
-      this.feedbackState = 'loading';
-      this.feedbackError = '';
-    }
-    this.mentorApi
-      .getPendingFeedback()
+    this.fetchPendingFeedback(silent)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (feedback) => {
-          if (this.feedbackSaving) {
-            return;
-          }
-          this.feedback = feedback;
-          this.feedbackState = 'ready';
-        },
-        error: (error: HttpErrorResponse) => {
-          if (silent && this.feedbackState === 'ready') {
-            return;
-          }
-          this.handleError(error, 'feedback');
-        }
-      });
+      .subscribe((result) => this.applyPendingFeedback(result));
   }
 
   openFeedbackDialog(item: MentorPendingFeedback): void {
@@ -215,6 +175,7 @@ export class MentorDashboardComponent implements OnInit {
       return;
     }
 
+    this.invalidatePendingFeedbackLoads();
     this.feedbackSaving = true;
     this.feedbackSubmitError = '';
     this.mentorApi
@@ -249,6 +210,48 @@ export class MentorDashboardComponent implements OnInit {
           this.feedbackSubmitError = body?.message ?? this.ui.feedbackSubmitFailed;
         }
       });
+  }
+
+  private invalidatePendingFeedbackLoads(): void {
+    this.feedbackLoadGeneration += 1;
+  }
+
+  private fetchPendingFeedback(
+    silent: boolean
+  ): Observable<{ feedback: MentorPendingFeedback[]; generation: number } | null> {
+    if (this.feedbackSaving) {
+      return of(null);
+    }
+    if (!silent) {
+      this.feedbackState = 'loading';
+      this.feedbackError = '';
+    }
+    const generation = this.feedbackLoadGeneration;
+    return this.mentorApi.getPendingFeedback().pipe(
+      map((feedback) => ({ feedback, generation })),
+      catchError((error: HttpErrorResponse) => {
+        if (error.status === 401 || error.status === 403) {
+          this.authService.handleUnauthorized();
+        } else if (!silent || this.feedbackState !== 'ready') {
+          this.handleError(error, 'feedback');
+        }
+        return of(null);
+      })
+    );
+  }
+
+  private applyPendingFeedback(
+    result: { feedback: MentorPendingFeedback[]; generation: number } | null
+  ): void {
+    if (
+      result == null ||
+      result.generation !== this.feedbackLoadGeneration ||
+      this.feedbackSaving
+    ) {
+      return;
+    }
+    this.feedback = result.feedback;
+    this.feedbackState = 'ready';
   }
 
   rescheduleSession(sessionId: number): void {

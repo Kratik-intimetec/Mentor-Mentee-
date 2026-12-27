@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
 import { AppConstants } from '../../../../shared/constants/app.constants';
 import { MenteeApiService } from '../../services/mentee-api.service';
@@ -120,6 +120,39 @@ describe('MenteeDashboardComponent', () => {
     tick(AppConstants.pendingFeedbackPollIntervalMs);
     expect(menteeApi.getPendingFeedback.calls.count()).toBe(callsBefore);
     expect(component.feedback.length).toBe(0);
+    fixture.destroy();
+  }));
+
+  it('ignores a delayed poll that resolves after successful submit', fakeAsync(() => {
+    const pending = [
+      { sessionId: 7, otherPersonUserId: 5, otherPersonName: 'Sarah Miller' }
+    ];
+    const delayedPoll$ = new Subject<typeof pending>();
+    let pendingCalls = 0;
+    menteeApi.getPendingFeedback.and.callFake(() => {
+      pendingCalls += 1;
+      if (pendingCalls === 1) {
+        return of(pending);
+      }
+      if (pendingCalls === 2) {
+        return delayedPoll$.asObservable();
+      }
+      return of([]);
+    });
+    menteeApi.submitSessionFeedback.and.returnValue(of(void 0));
+    fixture.detectChanges();
+    expect(component.feedback.length).toBe(1);
+
+    tick(AppConstants.pendingFeedbackPollIntervalMs);
+    expect(pendingCalls).toBe(2);
+
+    component.openFeedbackDialog(component.feedback[0]);
+    component.submitFeedback({ rating: 5, comment: 'Excellent' });
+    expect(component.feedback).toEqual([]);
+
+    delayedPoll$.next(pending);
+    delayedPoll$.complete();
+    expect(component.feedback).toEqual([]);
     fixture.destroy();
   }));
 
