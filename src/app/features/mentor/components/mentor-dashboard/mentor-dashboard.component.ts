@@ -2,7 +2,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { Observable, interval } from 'rxjs';
+import { Observable, interval, of, switchMap } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth.service';
 import {
   FillFeedbackDialogComponent,
@@ -57,6 +58,7 @@ export class MentorDashboardComponent implements OnInit {
   summaryError = '';
   sessionsError = '';
   requestsError = '';
+  requestActionError = '';
   feedbackError = '';
   processingRequestId: number | null = null;
   /** Ticked so Join enablement re-evaluates without a full reload. */
@@ -79,8 +81,31 @@ export class MentorDashboardComponent implements OnInit {
         this.nowMs = Date.now();
       });
     interval(AppConstants.pendingFeedbackPollIntervalMs)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.loadFeedback(true));
+      .pipe(
+        switchMap(() => {
+          if (this.feedbackSaving) {
+            return of(null);
+          }
+          return this.mentorApi.getPendingFeedback().pipe(
+            catchError((error: HttpErrorResponse) => {
+              if (error.status === 401 || error.status === 403) {
+                this.authService.handleUnauthorized();
+              } else if (this.feedbackState !== 'ready') {
+                this.handleError(error, 'feedback');
+              }
+              return of(null);
+            })
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((feedback) => {
+        if (feedback == null || this.feedbackSaving) {
+          return;
+        }
+        this.feedback = feedback;
+        this.feedbackState = 'ready';
+      });
   }
 
   canJoin(session: MentorUpcomingSession): boolean {
@@ -140,6 +165,9 @@ export class MentorDashboardComponent implements OnInit {
   }
 
   loadFeedback(silent = false): void {
+    if (this.feedbackSaving) {
+      return;
+    }
     if (!silent) {
       this.feedbackState = 'loading';
       this.feedbackError = '';
@@ -149,6 +177,9 @@ export class MentorDashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (feedback) => {
+          if (this.feedbackSaving) {
+            return;
+          }
           this.feedback = feedback;
           this.feedbackState = 'ready';
         },
@@ -195,7 +226,6 @@ export class MentorDashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.feedbackSaving = false;
           this.feedback = this.feedback.filter(
             (entry) =>
               !(
@@ -206,6 +236,8 @@ export class MentorDashboardComponent implements OnInit {
           this.feedbackDialogOpen = false;
           this.feedbackDialogItem = null;
           this.feedbackSuccessMessage = this.ui.feedbackSubmitSuccess;
+          this.feedbackSaving = false;
+          this.loadFeedback(true);
         },
         error: (error: HttpErrorResponse) => {
           this.feedbackSaving = false;
@@ -244,6 +276,7 @@ export class MentorDashboardComponent implements OnInit {
       .subscribe({
         next: () => {
           this.processingRequestId = null;
+          this.requestActionError = '';
           this.loadRequests();
           this.loadSummary();
         },
@@ -253,8 +286,8 @@ export class MentorDashboardComponent implements OnInit {
             this.authService.handleUnauthorized();
             return;
           }
-          this.requestsError = this.ui.loadFailed;
-          this.requestsState = 'error';
+          this.requestActionError = this.ui.requestActionFailed;
+          this.requestsState = 'ready';
         }
       });
   }

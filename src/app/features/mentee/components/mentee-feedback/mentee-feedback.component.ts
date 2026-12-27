@@ -2,16 +2,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
+import {
+  ReceivedFeedbackListComponent,
+  ReceivedFeedbackState
+} from '../../../../shared/components/received-feedback-list/received-feedback-list.component';
 import { MenteeUiConstants } from '../../../../shared/constants/mentee-ui.constants';
-import { parseUtcDate } from '../../../../shared/utils/local-time';
-import { FeedbackHistoryItem } from '../../models/mentee-dashboard';
+import { FeedbackHistoryItem } from '../../../../shared/models/feedback-history-item';
 import { MenteeApiService } from '../../services/mentee-api.service';
-
-type SectionState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-mentee-feedback',
   standalone: true,
+  imports: [ReceivedFeedbackListComponent],
   templateUrl: './mentee-feedback.component.html',
   styleUrl: './mentee-feedback.component.css'
 })
@@ -22,7 +24,7 @@ export class MenteeFeedbackComponent implements OnInit {
 
   readonly ui = MenteeUiConstants;
 
-  state: SectionState = 'loading';
+  state: ReceivedFeedbackState = 'loading';
   items: FeedbackHistoryItem[] = [];
   loadError = '';
 
@@ -43,22 +45,6 @@ export class MenteeFeedbackComponent implements OnInit {
         },
         error: (error: HttpErrorResponse) => this.handleError(error)
       });
-  }
-
-  formatDate(utc: string): string {
-    const date = parseUtcDate(utc);
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit'
-    }).format(date);
   }
 
   private handleError(error: HttpErrorResponse): void {

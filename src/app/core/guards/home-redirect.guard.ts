@@ -6,6 +6,10 @@ export const homeRedirectGuard: CanActivateFn = () => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
+  if (authService.hasQuizSession()) {
+    return router.createUrlTree(['/signup']);
+  }
+
   if (!authService.isAuthenticated()) {
     return router.createUrlTree(['/login']);
   }

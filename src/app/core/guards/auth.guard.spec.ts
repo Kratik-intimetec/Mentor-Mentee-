@@ -1,26 +1,27 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRouteSnapshot, Router, RouterStateSnapshot, UrlTree } from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { createJwtWithExpiry } from '../utils/jwt.utils';
 import { AuthService } from '../services/auth.service';
 import { authGuard } from './auth.guard';
 
 describe('authGuard', () => {
   let authService: jasmine.SpyObj<AuthService>;
-  let router: Router;
 
   const route = {} as ActivatedRouteSnapshot;
   const state = {} as RouterStateSnapshot;
 
   beforeEach(() => {
-    authService = jasmine.createSpyObj<AuthService>('AuthService', ['isAuthenticated']);
+    authService = jasmine.createSpyObj<AuthService>('AuthService', [
+      'isAuthenticated',
+      'hasQuizSession'
+    ]);
+    authService.hasQuizSession.and.returnValue(false);
 
     TestBed.configureTestingModule({
       providers: [{ provide: AuthService, useValue: authService }]
     });
-
-    router = TestBed.inject(Router);
   });
 
   it('returns true when a token is present', () => {
@@ -38,6 +39,16 @@ describe('authGuard', () => {
 
     expect(result instanceof UrlTree).toBeTrue();
     expect((result as UrlTree).toString()).toBe('/login');
+  });
+
+  it('returns a UrlTree to /signup when a quiz token is present', () => {
+    authService.isAuthenticated.and.returnValue(false);
+    authService.hasQuizSession.and.returnValue(true);
+
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+
+    expect(result instanceof UrlTree).toBeTrue();
+    expect((result as UrlTree).toString()).toBe('/signup');
   });
 
   it('redirects to /login when the stored token is expired', () => {

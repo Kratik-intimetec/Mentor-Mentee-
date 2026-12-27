@@ -1,5 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, ViewChild, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  Injector,
+  OnInit,
+  ViewChild,
+  inject
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { interval } from 'rxjs';
@@ -40,6 +48,7 @@ export class MentorSessionsComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   readonly ui = MentorUiConstants;
   readonly formatSessionLocal = formatSessionLocal;
@@ -171,25 +180,53 @@ export class MentorSessionsComponent implements OnInit {
     this.scheduleError = '';
     this.scheduleSuccess = '';
 
+    const topic = draft.meetingTopic.trim();
+    if (!topic) {
+      this.scheduleError = this.ui.scheduleTopicRequired;
+      return;
+    }
+
     if (draft.menteeUserIds.length === 0) {
       this.scheduleError = this.ui.scheduleMenteesRequired;
       return;
     }
 
     const start = new Date(draft.dateTime);
-    if (!draft.dateTime || Number.isNaN(start.getTime())) {
-      this.scheduleError = this.isRescheduleMode
-        ? this.ui.rescheduleSessionFailed
-        : this.ui.scheduleSessionFailed;
+    if (!draft.dateTime || Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) {
+      this.scheduleError = this.ui.scheduleStartMustBeFuture;
       return;
     }
 
+    if (
+      !Number.isFinite(draft.durationMinutes) ||
+      draft.durationMinutes <= 0 ||
+      draft.durationMinutes > 240
+    ) {
+      this.scheduleError = this.ui.scheduleDurationInvalid;
+      return;
+    }
+
+    const meetingLink =
+      draft.meetingType === 'Online' ? draft.meetingLink.trim() : '';
+    if (draft.meetingType === 'Online') {
+      try {
+        const uri = new URL(meetingLink);
+        if (uri.protocol !== 'https:') {
+          this.scheduleError = this.ui.scheduleOnlineLinkRequired;
+          return;
+        }
+      } catch {
+        this.scheduleError = this.ui.scheduleOnlineLinkRequired;
+        return;
+      }
+    }
+
     const request: CreateMentorSessionRequest | RescheduleMentorSessionRequest = {
-      topic: draft.meetingTopic.trim(),
+      topic,
       startTimeUtc: start.toISOString(),
-      durationMinutes: draft.durationMinutes > 0 ? draft.durationMinutes : 30,
+      durationMinutes: draft.durationMinutes,
       meetingType: draft.meetingType,
-      meetingLink: draft.meetingType === 'Online' ? draft.meetingLink.trim() || null : null,
+      meetingLink: draft.meetingType === 'Online' ? meetingLink : null,
       menteeUserIds: draft.menteeUserIds
     };
 
@@ -254,7 +291,7 @@ export class MentorSessionsComponent implements OnInit {
 
   /** Waits one macrotask so `@ViewChild` resolves after the form enters the DOM. */
   private runAfterFormViewReady(onReady: () => void): void {
-    setTimeout(onReady, 0);
+    afterNextRender(onReady, { injector: this.injector });
   }
 
   private loadSessionForReschedule(sessionId: number): void {

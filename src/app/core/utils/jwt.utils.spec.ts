@@ -1,4 +1,10 @@
-import { createJwtWithExpiry, decodeJwtPayload, getTokenRole, isJwtExpired } from './jwt.utils';
+import {
+  createJwtWithExpiry,
+  decodeJwtPayload,
+  getTokenPurpose,
+  getTokenRole,
+  isJwtExpired
+} from './jwt.utils';
 
 function base64UrlEncode(value: string): string {
   return btoa(value).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -51,5 +57,26 @@ describe('jwt.utils', () => {
   it('reads Mentor/Mentee role from the JWT role claim', () => {
     const token = createJwtWithExpiry(Math.floor(Date.now() / 1000) + 3600, 'access', 'Mentee');
     expect(getTokenRole(token)).toBe('Mentee');
+  });
+
+  it('returns quiz purpose for token_use quiz', () => {
+    const token = createJwtWithExpiry(Math.floor(Date.now() / 1000) + 3600, 'quiz', 'Mentor');
+    expect(getTokenPurpose(token)).toBe('quiz');
+  });
+
+  it('defaults missing token_use to access when token is valid', () => {
+    const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+    const payload = base64UrlEncode(
+      JSON.stringify({
+        exp: Math.floor(Date.now() / 1000) + 3600
+      })
+    );
+    const token = `${header}.${payload}.sig`;
+    expect(getTokenPurpose(token)).toBe('access');
+  });
+
+  it('returns null purpose for expired tokens', () => {
+    const token = createJwtWithExpiry(Math.floor(Date.now() / 1000) - 60, 'quiz', 'Mentor');
+    expect(getTokenPurpose(token)).toBeNull();
   });
 });

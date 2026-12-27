@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AppConstants } from '../../constants/app.constants';
+import { nonWhitespaceRequired } from '../../validators/whitespace.validator';
 
 export interface FillFeedbackSubmitPayload {
   rating: number;
@@ -42,7 +43,7 @@ export class FillFeedbackDialogComponent implements OnChanges {
     rating: [0 as number, [Validators.required, Validators.min(1), Validators.max(5)]],
     comment: [
       '',
-      [Validators.required, Validators.maxLength(AppConstants.feedbackCommentMaxLength)]
+      [nonWhitespaceRequired(), Validators.maxLength(AppConstants.feedbackCommentMaxLength)]
     ]
   });
 

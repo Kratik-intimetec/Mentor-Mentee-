@@ -87,6 +87,7 @@ describe('MenteeDashboardComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-fill-feedback-dialog .dialog')).not.toBeNull();
 
+    menteeApi.getPendingFeedback.and.returnValue(of([]));
     component.submitFeedback({ rating: 5, comment: 'Excellent' });
     fixture.detectChanges();
 
@@ -103,6 +104,22 @@ describe('MenteeDashboardComponent', () => {
     expect(menteeApi.getPendingFeedback).toHaveBeenCalledTimes(1);
     tick(AppConstants.pendingFeedbackPollIntervalMs);
     expect(menteeApi.getPendingFeedback).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+  }));
+
+  it('does not apply pending-feedback poll results while feedbackSaving is true', fakeAsync(() => {
+    menteeApi.getPendingFeedback.and.returnValue(
+      of([{ sessionId: 7, otherPersonUserId: 5, otherPersonName: 'Sarah Miller' }])
+    );
+    fixture.detectChanges();
+    expect(component.feedback.length).toBe(1);
+
+    component.feedback = [];
+    component.feedbackSaving = true;
+    const callsBefore = menteeApi.getPendingFeedback.calls.count();
+    tick(AppConstants.pendingFeedbackPollIntervalMs);
+    expect(menteeApi.getPendingFeedback.calls.count()).toBe(callsBefore);
+    expect(component.feedback.length).toBe(0);
     fixture.destroy();
   }));
 

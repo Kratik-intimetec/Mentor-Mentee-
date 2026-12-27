@@ -8,6 +8,9 @@ export function roleGuard(expectedRole: 'Mentor' | 'Mentee'): CanActivateFn {
     const router = inject(Router);
 
     if (!authService.isAuthenticated()) {
+      if (authService.hasQuizSession()) {
+        return router.createUrlTree(['/signup']);
+      }
       return router.createUrlTree(['/login']);
     }
 

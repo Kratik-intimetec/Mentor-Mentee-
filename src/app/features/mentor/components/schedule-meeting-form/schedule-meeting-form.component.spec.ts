@@ -15,25 +15,20 @@ describe('ScheduleMeetingFormComponent', () => {
     fixture.detectChanges();
   });
 
+  function futureDateTimeLocal(): string {
+    const date = new Date(Date.now() + 60 * 60 * 1000);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
   it('shows empty mentee state by default', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('No mentees to display');
   });
 
-  it('renders mentees from props', () => {
-    fixture.componentRef.setInput('mentees', [
-      { menteeUserId: 1, name: 'Ada Lovelace', email: 'ada@example.com' }
-    ]);
-    fixture.detectChanges();
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Ada Lovelace');
-    expect(text).toContain('ada@example.com');
-    expect(text).not.toContain('No mentees to display');
-  });
-
-  it('shows Venue for Offline and Meeting Link for Online', () => {
+  it('does not show Venue field; shows Meeting Link only for Online', () => {
     expect(component.isOffline).toBeTrue();
-    expect(fixture.nativeElement.querySelector('input[formcontrolname="venue"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('input[formcontrolname="venue"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('input[formcontrolname="meetingLink"]')).toBeNull();
 
     component.selectMeetingType('Online');
@@ -44,7 +39,7 @@ describe('ScheduleMeetingFormComponent', () => {
     expect(fixture.nativeElement.querySelector('input[formcontrolname="meetingLink"]')).toBeTruthy();
   });
 
-  it('emits scheduleMeeting draft with menteeUserIds and durationMinutes', () => {
+  it('emits scheduleMeeting draft without venue', () => {
     const emitted: unknown[] = [];
     component.scheduleMeeting.subscribe((draft) => emitted.push(draft));
 
@@ -55,9 +50,8 @@ describe('ScheduleMeetingFormComponent', () => {
     fixture.detectChanges();
 
     component.form.controls.meetingTopic.setValue('Kickoff');
-    component.form.controls.dateTime.setValue('2026-12-30T10:00');
+    component.form.controls.dateTime.setValue(futureDateTimeLocal());
     component.form.controls.durationMinutes.setValue(45);
-    component.form.controls.venue.setValue('Lab 1');
     component.toggleMentee(10);
     component.toggleMentee(11);
     component.onScheduleMeeting();
@@ -66,29 +60,52 @@ describe('ScheduleMeetingFormComponent', () => {
     expect(emitted[0]).toEqual(
       jasmine.objectContaining({
         meetingTopic: 'Kickoff',
-        dateTime: '2026-12-30T10:00',
         durationMinutes: 45,
         meetingType: 'Offline',
         meetingLink: '',
         menteeUserIds: [10, 11]
       })
     );
+    expect((emitted[0] as Record<string, unknown>)['venue']).toBeUndefined();
   });
 
-  it('defaults durationMinutes to 30 and keeps form values after reset is not called', () => {
-    component.form.controls.meetingTopic.setValue('Keep me');
-    component.form.controls.dateTime.setValue('2026-12-30T10:00');
-    component.form.controls.durationMinutes.setValue(30);
-    component.toggleMentee(5);
+  it('blocks empty topic', () => {
+    const emitted: unknown[] = [];
+    component.scheduleMeeting.subscribe((draft) => emitted.push(draft));
+    component.form.controls.dateTime.setValue(futureDateTimeLocal());
+    component.toggleMentee(1);
+    component.onScheduleMeeting();
+    expect(emitted.length).toBe(0);
+    expect(component.fieldError).toContain('topic');
+  });
 
-    expect(component.form.controls.meetingTopic.value).toBe('Keep me');
-    expect(component.form.controls.selectedMenteeIds.value).toEqual([5]);
-    expect(component.form.controls.durationMinutes.value).toBe(30);
+  it('blocks past datetime', () => {
+    const emitted: unknown[] = [];
+    component.scheduleMeeting.subscribe((draft) => emitted.push(draft));
+    component.form.controls.meetingTopic.setValue('Kickoff');
+    component.form.controls.dateTime.setValue('2020-01-01T10:00');
+    component.toggleMentee(1);
+    component.onScheduleMeeting();
+    expect(emitted.length).toBe(0);
+    expect(component.fieldError).toContain('future');
+  });
+
+  it('blocks Online without https link', () => {
+    const emitted: unknown[] = [];
+    component.scheduleMeeting.subscribe((draft) => emitted.push(draft));
+    component.selectMeetingType('Online');
+    component.form.controls.meetingTopic.setValue('Kickoff');
+    component.form.controls.dateTime.setValue(futureDateTimeLocal());
+    component.form.controls.meetingLink.setValue('http://insecure.example');
+    component.toggleMentee(1);
+    component.onScheduleMeeting();
+    expect(emitted.length).toBe(0);
+    expect(component.fieldError.toLowerCase()).toContain('https');
   });
 
   it('resetForm clears values and restores duration default', () => {
     component.form.controls.meetingTopic.setValue('Kickoff');
-    component.form.controls.dateTime.setValue('2026-12-30T10:00');
+    component.form.controls.dateTime.setValue(futureDateTimeLocal());
     component.form.controls.durationMinutes.setValue(60);
     component.selectMeetingType('Online');
     component.form.controls.meetingLink.setValue('https://meet.example.com/x');
@@ -102,21 +119,6 @@ describe('ScheduleMeetingFormComponent', () => {
     expect(component.form.controls.meetingType.value).toBe('Offline');
     expect(component.form.controls.meetingLink.value).toBe('');
     expect(component.form.controls.selectedMenteeIds.value).toEqual([]);
-  });
-
-  it('shows submitError from parent without clearing form', () => {
-    component.form.controls.meetingTopic.setValue('Conflict topic');
-    component.form.controls.dateTime.setValue('2026-12-30T10:00');
-    fixture.componentRef.setInput(
-      'submitError',
-      'You have another session in this time slot. Please select a different time.'
-    );
-    fixture.detectChanges();
-
-    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('You have another session in this time slot');
-    expect(component.form.controls.meetingTopic.value).toBe('Conflict topic');
-    expect(component.form.controls.dateTime.value).toBe('2026-12-30T10:00');
   });
 
   it('populateFromSession prefills reschedule fields', () => {

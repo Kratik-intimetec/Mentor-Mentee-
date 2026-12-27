@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth.service';
+import { MentorUiConstants } from '../../../../shared/constants/mentor-ui.constants';
 import { MentorApiService } from '../../services/mentor-api.service';
 import { ScheduleMeetingFormComponent } from '../schedule-meeting-form/schedule-meeting-form.component';
 import { MentorSessionsComponent } from './mentor-sessions.component';
@@ -151,13 +152,13 @@ describe('MentorSessionsComponent', () => {
     ).componentInstance as ScheduleMeetingFormComponent;
 
     form.form.controls.meetingTopic.setValue('Conflict topic');
-    form.form.controls.dateTime.setValue('2026-12-30T10:00');
+    form.form.controls.dateTime.setValue('2099-12-30T10:00');
     form.form.controls.durationMinutes.setValue(30);
     form.toggleMentee(20);
 
     fixture.componentInstance.onScheduleMeeting({
       meetingTopic: 'Conflict topic',
-      dateTime: '2026-12-30T10:00',
+      dateTime: '2099-12-30T10:00',
       durationMinutes: 30,
       meetingType: 'Offline',
       meetingLink: '',
@@ -168,10 +169,45 @@ describe('MentorSessionsComponent', () => {
     expect(fixture.componentInstance.view).toBe('schedule');
     expect(fixture.componentInstance.scheduleError).toContain('another session in this time slot');
     expect(form.form.controls.meetingTopic.value).toBe('Conflict topic');
-    expect(form.form.controls.dateTime.value).toBe('2026-12-30T10:00');
+    expect(form.form.controls.dateTime.value).toBe('2099-12-30T10:00');
     expect(form.form.controls.selectedMenteeIds.value).toEqual([20]);
     expect(mentorApi.getUpcomingMentorSessions).toHaveBeenCalledTimes(1);
   }));
+
+  it('blocks schedule submit for empty topic, past datetime, and Online without https', () => {
+    fixture.detectChanges();
+
+    fixture.componentInstance.onScheduleMeeting({
+      meetingTopic: '   ',
+      dateTime: '2099-01-01T10:00',
+      durationMinutes: 30,
+      meetingType: 'Offline',
+      meetingLink: '',
+      menteeUserIds: [20]
+    });
+    expect(fixture.componentInstance.scheduleError).toBe(MentorUiConstants.scheduleTopicRequired);
+
+    fixture.componentInstance.onScheduleMeeting({
+      meetingTopic: 'Kickoff',
+      dateTime: '2020-01-01T10:00',
+      durationMinutes: 30,
+      meetingType: 'Offline',
+      meetingLink: '',
+      menteeUserIds: [20]
+    });
+    expect(fixture.componentInstance.scheduleError).toBe(MentorUiConstants.scheduleStartMustBeFuture);
+
+    fixture.componentInstance.onScheduleMeeting({
+      meetingTopic: 'Kickoff',
+      dateTime: '2099-01-01T10:00',
+      durationMinutes: 30,
+      meetingType: 'Online',
+      meetingLink: 'http://bad.example',
+      menteeUserIds: [20]
+    });
+    expect(fixture.componentInstance.scheduleError).toBe(MentorUiConstants.scheduleOnlineLinkRequired);
+    expect(mentorApi.createSession).not.toHaveBeenCalled();
+  });
 
   it('returns to list and refreshes sessions on create success', fakeAsync(() => {
     mentorApi.getMentees.and.returnValue(
@@ -196,7 +232,7 @@ describe('MentorSessionsComponent', () => {
 
     fixture.componentInstance.onScheduleMeeting({
       meetingTopic: 'Kickoff',
-      dateTime: '2026-12-30T10:00',
+      dateTime: '2099-12-30T10:00',
       durationMinutes: 30,
       meetingType: 'Offline',
       meetingLink: '',
@@ -243,7 +279,7 @@ describe('MentorSessionsComponent', () => {
 
     fixture.componentInstance.onScheduleMeeting({
       meetingTopic: 'Kickoff updated',
-      dateTime: '2026-12-31T11:00',
+      dateTime: '2099-12-31T11:00',
       durationMinutes: 45,
       meetingType: 'Offline',
       meetingLink: '',
@@ -257,3 +293,4 @@ describe('MentorSessionsComponent', () => {
     expect(fixture.componentInstance.scheduleSuccess).toContain('rescheduled successfully');
   }));
 });
+

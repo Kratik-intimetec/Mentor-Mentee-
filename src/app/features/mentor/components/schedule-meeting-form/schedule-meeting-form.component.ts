@@ -9,6 +9,8 @@ import {
   ScheduleMeetingType
 } from '../../models/mentor-dashboard';
 
+const MAX_DURATION_MINUTES = 240;
+
 @Component({
   selector: 'app-schedule-meeting-form',
   standalone: true,
@@ -24,6 +26,7 @@ export class ScheduleMeetingFormComponent {
   readonly scheduleMeeting = output<ScheduleMeetingDraft>();
 
   readonly ui = MentorUiConstants;
+  fieldError = '';
 
   private readonly formBuilder = inject(FormBuilder);
 
@@ -33,7 +36,6 @@ export class ScheduleMeetingFormComponent {
     dateTime: [''],
     durationMinutes: [30],
     meetingType: this.formBuilder.nonNullable.control<ScheduleMeetingType>('Offline'),
-    venue: [''],
     meetingLink: [''],
     selectedMenteeIds: this.formBuilder.nonNullable.control<number[]>([])
   });
@@ -48,9 +50,7 @@ export class ScheduleMeetingFormComponent {
 
   selectMeetingType(type: ScheduleMeetingType): void {
     this.form.controls.meetingType.setValue(type);
-    if (type === 'Online') {
-      this.form.controls.venue.setValue('');
-    } else {
+    if (type === 'Offline') {
       this.form.controls.meetingLink.setValue('');
     }
   }
@@ -69,26 +69,65 @@ export class ScheduleMeetingFormComponent {
   }
 
   onScheduleMeeting(): void {
+    this.fieldError = '';
     const raw = this.form.getRawValue();
+    const topic = raw.meetingTopic.trim();
+    if (!topic) {
+      this.fieldError = this.ui.scheduleTopicRequired;
+      return;
+    }
+
+    if (raw.selectedMenteeIds.length === 0) {
+      this.fieldError = this.ui.scheduleMenteesRequired;
+      return;
+    }
+
+    if (!raw.dateTime) {
+      this.fieldError = this.ui.scheduleStartMustBeFuture;
+      return;
+    }
+
+    const start = new Date(raw.dateTime);
+    if (Number.isNaN(start.getTime()) || start.getTime() <= Date.now()) {
+      this.fieldError = this.ui.scheduleStartMustBeFuture;
+      return;
+    }
+
+    const durationMinutes = raw.durationMinutes;
+    if (
+      !Number.isFinite(durationMinutes) ||
+      durationMinutes <= 0 ||
+      durationMinutes > MAX_DURATION_MINUTES
+    ) {
+      this.fieldError = this.ui.scheduleDurationInvalid;
+      return;
+    }
+
+    const meetingLink = raw.meetingType === 'Online' ? raw.meetingLink.trim() : '';
+    if (raw.meetingType === 'Online' && !this.isValidHttpsLink(meetingLink)) {
+      this.fieldError = this.ui.scheduleOnlineLinkRequired;
+      return;
+    }
+
     this.scheduleMeeting.emit({
-      meetingTopic: raw.meetingTopic,
+      meetingTopic: topic,
       dateTime: raw.dateTime,
-      durationMinutes: raw.durationMinutes > 0 ? raw.durationMinutes : 30,
+      durationMinutes,
       meetingType: raw.meetingType,
-      meetingLink: raw.meetingType === 'Online' ? raw.meetingLink : '',
+      meetingLink,
       menteeUserIds: [...raw.selectedMenteeIds]
     });
   }
 
   /** Parent calls this after a successful create — keeps values on 409/validation errors. */
   resetForm(): void {
+    this.fieldError = '';
     this.form.reset({
       meetingId: '',
       meetingTopic: '',
       dateTime: '',
       durationMinutes: 30,
       meetingType: 'Offline',
-      venue: '',
       meetingLink: '',
       selectedMenteeIds: []
     });
@@ -96,6 +135,7 @@ export class ScheduleMeetingFormComponent {
 
   /** Prefills the form for reschedule without clearing on validation/409 errors. */
   populateFromSession(session: MentorSession): void {
+    this.fieldError = '';
     const meetingType: ScheduleMeetingType =
       session.meetingType === 'Online' ? 'Online' : 'Offline';
 
@@ -105,9 +145,17 @@ export class ScheduleMeetingFormComponent {
       dateTime: toDatetimeLocalValue(session.startTimeUtc),
       durationMinutes: session.durationMinutes > 0 ? session.durationMinutes : 30,
       meetingType,
-      venue: '',
       meetingLink: meetingType === 'Online' ? (session.meetingLink ?? '') : '',
       selectedMenteeIds: session.participants.map((p) => p.menteeUserId)
     });
+  }
+
+  private isValidHttpsLink(link: string): boolean {
+    try {
+      const uri = new URL(link);
+      return uri.protocol === 'https:';
+    } catch {
+      return false;
+    }
   }
 }

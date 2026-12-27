@@ -174,6 +174,12 @@ export class MentorProfileComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
+          if (response.verified !== true || !response.uploadId) {
+            skill.status = 'error';
+            skill.uploadId = null;
+            skill.message = this.ui.newSkillNeedsCertificate;
+            return;
+          }
           skill.status = 'verified';
           skill.uploadId = response.uploadId;
           skill.message = '';
@@ -195,11 +201,14 @@ export class MentorProfileComponent implements OnInit {
         next: (blob) => {
           const url = URL.createObjectURL(blob);
           window.open(url, '_blank', 'noopener,noreferrer');
+          window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
         },
         error: (error: HttpErrorResponse) => {
           if (error.status === 401 || error.status === 403) {
             this.authService.handleUnauthorized();
+            return;
           }
+          this.saveError = this.ui.loadFailed;
         }
       });
   }

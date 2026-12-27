@@ -2,16 +2,18 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../core/services/auth.service';
+import {
+  ReceivedFeedbackListComponent,
+  ReceivedFeedbackState
+} from '../../../../shared/components/received-feedback-list/received-feedback-list.component';
 import { MentorUiConstants } from '../../../../shared/constants/mentor-ui.constants';
-import { parseUtcDate } from '../../../../shared/utils/local-time';
-import { FeedbackHistoryItem } from '../../models/mentor-dashboard';
+import { FeedbackHistoryItem } from '../../../../shared/models/feedback-history-item';
 import { MentorApiService } from '../../services/mentor-api.service';
-
-type SectionState = 'loading' | 'ready' | 'error';
 
 @Component({
   selector: 'app-mentor-feedback',
   standalone: true,
+  imports: [ReceivedFeedbackListComponent],
   templateUrl: './mentor-feedback.component.html',
   styleUrl: './mentor-feedback.component.css'
 })
@@ -22,7 +24,7 @@ export class MentorFeedbackComponent implements OnInit {
 
   readonly ui = MentorUiConstants;
 
-  state: SectionState = 'loading';
+  state: ReceivedFeedbackState = 'loading';
   items: FeedbackHistoryItem[] = [];
   loadError = '';
 
@@ -43,22 +45,6 @@ export class MentorFeedbackComponent implements OnInit {
         },
         error: (error: HttpErrorResponse) => this.handleError(error)
       });
-  }
-
-  formatDate(utc: string): string {
-    const date = parseUtcDate(utc);
-    if (Number.isNaN(date.getTime())) {
-      return '';
-    }
-
-    return new Intl.DateTimeFormat(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit'
-    }).format(date);
   }
 
   private handleError(error: HttpErrorResponse): void {

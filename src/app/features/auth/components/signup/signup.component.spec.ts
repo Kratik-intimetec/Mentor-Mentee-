@@ -171,7 +171,7 @@ describe('SignupComponent', () => {
     expect(component.showSuccessModal).toBeTrue();
   });
 
-  it('loads quiz after mentor registration instead of success modal', () => {
+  it('opens quiz step after mentor registration instead of success modal', () => {
     authService.register.and.returnValue(
       of({
         userId: 1,
@@ -206,114 +206,12 @@ describe('SignupComponent', () => {
 
     expect(component.step as number).toBe(3);
     expect(component.showSuccessModal).toBeFalse();
-    expect(authService.createOrGetMentorQuiz).toHaveBeenCalled();
-    expect(component.quizPhase).toBe('ready');
-    expect(component.quizQuestions.length).toBe(10);
   });
 
-  it('enables quiz submit only when all answers selected and shows pass result', () => {
-    authService.submitMentorQuiz.and.returnValue(
-      of({
-        percentage: 90,
-        passed: true,
-        message: 'Congratulations! You passed the skill quiz.',
-        token: 'access-jwt',
-        tokenPurpose: 'access'
-      })
-    );
-    component.step = 3;
-    component.quizPhase = 'ready';
-    component.quizQuestions = Array.from({ length: 10 }, (_, i) => ({
-      id: i + 1,
-      skillName: 'Python',
-      questionText: `Q${i + 1}?`,
-      options: ['A', 'B', 'C', 'D']
-    }));
-
-    expect(component.canSubmitQuiz).toBeFalse();
-    component.quizQuestions.forEach((q) => component.selectQuizAnswer(q.id, 'A'));
-    expect(component.canSubmitQuiz).toBeTrue();
-
-    component.onQuizSubmit();
-
-    expect(component.quizPassed).toBeTrue();
-    expect(component.quizScore).toBe(90);
-    expect(component.quizPhase).toBe('result');
-  });
-
-  it('shows fail message and Close deletes registration then goes to login', () => {
-    authService.submitMentorQuiz.and.returnValue(
-      of({
-        percentage: 70,
-        passed: false,
-        message: 'You did not pass the skill quiz.'
-      })
-    );
-    authService.deleteFailedMentorRegistration.and.returnValue(of(void 0));
-    component.step = 3;
-    component.quizPhase = 'ready';
-    component.quizQuestions = Array.from({ length: 10 }, (_, i) => ({
-      id: i + 1,
-      skillName: 'Python',
-      questionText: `Q${i + 1}?`,
-      options: ['A', 'B', 'C', 'D']
-    }));
-    component.quizQuestions.forEach((q) => component.selectQuizAnswer(q.id, 'A'));
-
-    component.onQuizSubmit();
-    expect(component.quizPassed).toBeFalse();
-    expect(component.quizScore).toBe(70);
-
-    component.closeFailedRegistration();
-    expect(authService.deleteFailedMentorRegistration).toHaveBeenCalled();
-    expect(router.navigate).toHaveBeenCalledWith(['/login']);
-  });
-
-  it('shows quiz create error without deleting registration', () => {
-    authService.createOrGetMentorQuiz.and.returnValue(
-      throwError(
-        () =>
-          new HttpErrorResponse({
-            status: 400,
-            error: { message: 'Unable to create the quiz. Please try again.' }
-          })
-      )
-    );
-    authService.register.and.returnValue(
-      of({
-        userId: 1,
-        email: 'm@example.com',
-        fullName: 'Mentor',
-        role: 'Mentor',
-        token: 'quiz-jwt',
-        tokenPurpose: 'quiz'
-      })
-    );
-    component.basicForm.setValue({
-      name: 'Mentor Person',
-      email: 'm@example.com',
-      contactNumber: '9876543210',
-      password: 'Password123!',
-      role: 'Mentor'
-    });
-    component.selectedMentorSkills = [
-      {
-        name: 'Python',
-        isCustom: false,
-        uploadId: '11111111-1111-1111-1111-111111111111',
-        status: 'verified',
-        message: '',
-        fileName: 'python.pdf'
-      }
-    ];
-    component.mentorForm.setValue({ yearsOfExperience: 6 });
-    component.step = 2;
-
-    component.onMentorSubmit();
-
-    expect(component.quizPhase).toBe('error');
-    expect(component.quizError).toBe('Unable to create the quiz. Please try again.');
-    expect(authService.deleteFailedMentorRegistration).not.toHaveBeenCalled();
+  it('resumes quiz step when a quiz token is already in session', () => {
+    authService.hasQuizSession.and.returnValue(true);
+    component.ngOnInit();
+    expect(component.step as number).toBe(3);
   });
 
   it('navigates to mentee dashboard when Continue is clicked', () => {

@@ -70,16 +70,7 @@
         </div>
       </div>
 
-      @if (isOffline) {
-        <label class="field">
-          <span class="label">{{ ui.scheduleVenueLabel }}</span>
-          <input
-            type="text"
-            formControlName="venue"
-            [placeholder]="ui.scheduleVenuePlaceholder"
-          />
-        </label>
-      } @else {
+      @if (!isOffline) {
         <label class="field">
           <span class="label">{{ ui.scheduleMeetingLinkLabel }}</span>
           <input
@@ -90,7 +81,9 @@
         </label>
       }
 
-      @if (submitError()) {
+      @if (fieldError) {
+        <p class="form-error" role="alert">{{ fieldError }}</p>
+      } @else if (submitError()) {
         <p class="form-error" role="alert">{{ submitError() }}</p>
       }
 

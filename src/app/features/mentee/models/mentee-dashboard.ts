@@ -82,13 +82,4 @@ export interface SubmitMenteeFeedbackRequest {
   comment: string;
 }
 
-export interface FeedbackHistoryItem {
-  id: number;
-  sessionId: number;
-  otherPersonName: string;
-  sessionTopic: string;
-  sessionDateUtc: string;
-  rating: number;
-  comment: string;
-  submittedAtUtc: string;
-}
+export type { FeedbackHistoryItem } from '../../../shared/models/feedback-history-item';

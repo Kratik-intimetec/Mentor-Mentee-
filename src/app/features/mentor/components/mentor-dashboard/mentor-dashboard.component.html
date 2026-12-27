@@ -89,6 +89,9 @@
         <h2>{{ ui.menteeRequestsTitle }}</h2>
         <button type="button" class="view-all" disabled>{{ ui.viewAll }}</button>
       </div>
+      @if (requestActionError) {
+        <p class="section-error">{{ requestActionError }}</p>
+      }
       @if (requestsState === 'loading') {
         <p class="empty">{{ ui.loading }}</p>
       } @else if (requestsState === 'error') {

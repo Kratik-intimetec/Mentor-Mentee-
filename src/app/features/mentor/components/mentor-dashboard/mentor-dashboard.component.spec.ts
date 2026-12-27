@@ -140,6 +140,7 @@ describe('MentorDashboardComponent', () => {
     fixture.detectChanges();
     expect(component.feedbackDialogOpen).toBeTrue();
 
+    mentorApi.getPendingFeedback.and.returnValue(of([]));
     component.submitFeedback({ rating: 4, comment: 'Good' });
     fixture.detectChanges();
 
@@ -206,6 +207,52 @@ describe('MentorDashboardComponent', () => {
     expect(mentorApi.getMenteeRequests).toHaveBeenCalledTimes(2);
     expect(mentorApi.getSummary).toHaveBeenCalledTimes(2);
   });
+
+  it('keeps request list visible when accept fails', () => {
+    mentorApi.getMenteeRequests.and.returnValue(
+      of([
+        { id: 9, menteeName: 'Neha', requestedSkills: ['Python'] },
+        { id: 10, menteeName: 'Raj', requestedSkills: ['Java'] }
+      ])
+    );
+    mentorApi.acceptMenteeRequest.and.returnValue(
+      throwError(() => new HttpErrorResponse({ status: 500 }))
+    );
+    fixture.detectChanges();
+
+    component.acceptRequest(9);
+    fixture.detectChanges();
+
+    expect(component.requestsState).toBe('ready');
+    expect(component.requestActionError).toBeTruthy();
+    expect(component.requests.length).toBe(2);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Neha');
+    expect(text).toContain('Raj');
+  });
+
+  it('does not apply pending-feedback poll results while feedbackSaving is true', fakeAsync(() => {
+    const pending = [
+      {
+        sessionId: 1,
+        otherPersonUserId: 20,
+        otherPersonName: 'Neha',
+        sessionTopic: 'Kickoff',
+        sessionDateUtc: '2026-12-20T10:00:00Z'
+      }
+    ];
+    mentorApi.getPendingFeedback.and.returnValue(of(pending));
+    fixture.detectChanges();
+    expect(component.feedback.length).toBe(1);
+
+    component.feedback = [];
+    component.feedbackSaving = true;
+    const callsBefore = mentorApi.getPendingFeedback.calls.count();
+    tick(AppConstants.pendingFeedbackPollIntervalMs);
+    expect(mentorApi.getPendingFeedback.calls.count()).toBe(callsBefore);
+    expect(component.feedback.length).toBe(0);
+    fixture.destroy();
+  }));
 
   it('renders Accept and Reject for pending requests', () => {
     mentorApi.getMenteeRequests.and.returnValue(

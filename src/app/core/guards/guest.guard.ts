@@ -10,5 +10,9 @@ export const guestGuard: CanActivateFn = () => {
     return router.createUrlTree([authService.getHomeRoute()]);
   }
 
+  if (authService.hasQuizSession()) {
+    return router.createUrlTree(['/signup']);
+  }
+
   return true;
 };

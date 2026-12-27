@@ -48,6 +48,19 @@ describe('FillFeedbackDialogComponent', () => {
     expect(submitted).toHaveBeenCalledWith({ rating: 4, comment: 'Great session' });
   });
 
+  it('blocks whitespace-only comment', () => {
+    const submitted = jasmine.createSpy('submitted');
+    component.submitted.subscribe(submitted);
+
+    component.selectRating(4);
+    component.form.controls.comment.setValue('   ');
+    component.onSubmit();
+    fixture.detectChanges();
+
+    expect(submitted).not.toHaveBeenCalled();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Comment is required.');
+  });
+
   it('keeps values when open stays true after error', () => {
     component.selectRating(5);
     component.form.controls.comment.setValue('Kept');
