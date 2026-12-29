@@ -17,8 +17,9 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      const isLoginRequest = req.url.includes('/auth/login');
-      if (error.status === 401 && !isLoginRequest) {
+      const isAnonymousAuthRequest =
+        req.url.includes('/auth/login') || req.url.includes('/auth/register');
+      if (error.status === 401 && !isAnonymousAuthRequest) {
         authService.handleUnauthorized();
       }
       return throwError(() => error);

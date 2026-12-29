@@ -1,0 +1,134 @@
+<section class="profile-page">
+  <header class="profile-head">
+    <h1>{{ ui.profileTitle }}</h1>
+  </header>
+
+  @if (loading) {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (loadError) {
+    <p class="error">{{ loadError }}</p>
+  } @else if (profile) {
+    <div class="profile-card">
+      <div class="field">
+        <span class="label">{{ ui.profileName }}</span>
+        <p class="value">{{ profile.name }}</p>
+      </div>
+      <div class="field">
+        <span class="label">{{ ui.profileEmail }}</span>
+        <p class="value">{{ profile.email }}</p>
+      </div>
+      <div class="field">
+        <span class="label">{{ ui.profileContactNumber }}</span>
+        <p class="value">{{ profile.contactNumber || ui.profileContactNotProvided }}</p>
+      </div>
+      <div class="field">
+        <span class="label">{{ ui.profileExperience }}</span>
+        <p class="value">{{ profile.yearsOfExperience ?? '—' }}</p>
+      </div>
+
+      <div class="field skills-field">
+        <div class="skills-head">
+          <span class="label">{{ ui.profileSkills }}</span>
+          @if (!editing) {
+            <button type="button" class="text-btn" (click)="startEdit()">{{ ui.editSkills }}</button>
+          }
+        </div>
+
+        @if (!editing) {
+          <div class="chips">
+            @for (skill of profile.skills; track skill) {
+              <span class="chip">{{ skill }}</span>
+            }
+          </div>
+          <div class="certs">
+            <span class="label">{{ ui.profileCertificates }}</span>
+            <ul>
+              @for (cert of profile.certificates; track cert.id) {
+                <li>
+                  {{ cert.skillName }} — {{ cert.fileName }}
+                  <button type="button" class="text-btn" (click)="openCertificate(cert.id)">
+                    {{ ui.viewCertificate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          @if (catalogError) {
+            <p class="error">{{ catalogError }}</p>
+          }
+          <div class="skill-options">
+            @for (skill of catalog; track skill.id) {
+              <button
+                type="button"
+                class="skill-option"
+                [class.selected]="isSelected(skill.name)"
+                (click)="toggleCatalogSkill(skill.name)"
+              >
+                {{ skill.name }}
+              </button>
+            }
+            <button type="button" class="skill-option" (click)="onOtherSelected()">
+              {{ ui.otherOption }}
+            </button>
+          </div>
+
+          @if (showCustomSkillInput) {
+            <div class="custom-row">
+              <input
+                type="text"
+                [value]="customSkillDraft"
+                (input)="customSkillDraft = $any($event.target).value"
+                [placeholder]="ui.customSkillPlaceholder"
+              />
+              <button type="button" class="primary" (click)="addCustomSkill()">{{ ui.addCustomSkill }}</button>
+            </div>
+          }
+
+          <ul class="draft-list">
+            @for (skill of draftSkills; track skill.name) {
+              <li>
+                <div class="draft-head">
+                  <strong>{{ skill.name }}</strong>
+                  <button type="button" class="text-btn" (click)="removeSkill(skill.name)">Remove</button>
+                </div>
+                @if (!skill.isExisting) {
+                  <label class="upload">
+                    {{ ui.uploadCertificate }}
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png" (change)="onCertificateSelected(skill.name, $event)" />
+                  </label>
+                  @if (skill.status === 'verifying') {
+                    <span class="muted">{{ ui.verifying }}</span>
+                  }
+                  @if (skill.status === 'verified') {
+                    <span class="success">{{ ui.verified }}</span>
+                  }
+                  @if (skill.message) {
+                    <p class="error">{{ skill.message }}</p>
+                  }
+                } @else if (skill.certificateId) {
+                  <button type="button" class="text-btn" (click)="openCertificate(skill.certificateId)">
+                    {{ ui.viewCertificate }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+
+          @if (saveError) {
+            <p class="error">{{ saveError }}</p>
+          }
+
+          <div class="actions">
+            <button type="button" class="primary" [disabled]="saving" (click)="save()">{{ ui.save }}</button>
+            <button type="button" class="ghost" [disabled]="saving" (click)="cancelEdit()">{{ ui.cancel }}</button>
+          </div>
+        }
+      </div>
+
+      @if (successMessage) {
+        <p class="success" role="status">{{ successMessage }}</p>
+      }
+    </div>
+  }
+</section>

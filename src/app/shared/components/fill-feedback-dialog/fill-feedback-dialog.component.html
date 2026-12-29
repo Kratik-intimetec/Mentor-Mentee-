@@ -1,0 +1,66 @@
+@if (open) {
+  <div class="dialog-backdrop" (click)="onCancel()" role="presentation"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="title"
+  >
+    <h2 class="dialog-title">{{ title }}</h2>
+    <p class="dialog-meta">
+      <span class="meta-name">{{ otherPersonName }}</span>
+      <span class="meta-id">{{ meetingIdLabel }}: {{ sessionId }}</span>
+    </p>
+
+    <form class="dialog-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <fieldset class="rating-field">
+        <legend>{{ ratingLabel }}</legend>
+        <div class="stars" role="radiogroup" [attr.aria-label]="ratingLabel">
+          @for (star of ratingOptions; track star) {
+            <button
+              type="button"
+              class="star-btn"
+              [class.selected]="form.controls.rating.value >= star"
+              [attr.aria-checked]="form.controls.rating.value === star"
+              role="radio"
+              (click)="selectRating(star)"
+            >
+              ★
+            </button>
+          }
+        </div>
+        @if (showRatingError()) {
+          <p class="field-error">{{ ratingRequiredMessage }}</p>
+        }
+      </fieldset>
+
+      <label class="comment-field">
+        <span>{{ commentLabel }}</span>
+        <textarea
+          formControlName="comment"
+          rows="4"
+          [attr.maxlength]="maxCommentLength"
+        ></textarea>
+        <span class="char-count">
+          {{ form.controls.comment.value.length }}/{{ maxCommentLength }}
+        </span>
+      </label>
+      @if (showCommentError()) {
+        <p class="field-error">{{ commentErrorText() }}</p>
+      }
+
+      @if (errorMessage) {
+        <p class="submit-error">{{ errorMessage }}</p>
+      }
+
+      <div class="dialog-actions">
+        <button type="button" class="cancel-btn" (click)="onCancel()" [disabled]="saving">
+          {{ cancelLabel }}
+        </button>
+        <button type="submit" class="submit-btn" [disabled]="saving">
+          {{ submitLabel }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

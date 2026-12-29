@@ -1,0 +1,94 @@
+<section class="sessions-page">
+  @if (view === 'list') {
+    <header class="page-toolbar">
+      <h1 class="page-title">{{ ui.upcomingSessionsTitle }}</h1>
+      <button type="button" class="schedule-cta" (click)="openSchedule()">
+        {{ ui.scheduleSessionCta }}
+      </button>
+    </header>
+
+    @if (scheduleSuccess) {
+      <p class="success" role="status">{{ scheduleSuccess }}</p>
+    }
+
+    @if (sessionsState === 'loading') {
+      <p class="muted">{{ ui.loading }}</p>
+    } @else if (sessionsState === 'error') {
+      <p class="section-error">{{ sessionsError }}</p>
+      <button type="button" class="link-btn" (click)="loadSessions()">{{ ui.retry }}</button>
+    } @else if (sessions.length === 0) {
+      <div class="empty-card" role="status">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="8" y="12" width="32" height="28" rx="4"></rect>
+            <path d="M8 20h32"></path>
+            <path d="M16 8v8M32 8v8"></path>
+            <path d="M18 28h4M26 28h4M18 34h4M26 34h4"></path>
+          </svg>
+        </span>
+        <p class="empty-title">{{ ui.noUpcomingSessions }}</p>
+        <p class="empty-hint">{{ ui.noUpcomingSessionsHint }}</p>
+      </div>
+    } @else {
+      <ul class="session-list">
+        @for (session of sessions; track session.id) {
+          <li class="session-item">
+            <div class="session-body">
+              <p class="session-topic">{{ session.topic }}</p>
+              <p class="session-meta">
+                {{ formatSessionLocal(session.startTimeUtc, session.durationMinutes) }}
+                · {{ session.meetingType }}
+              </p>
+              @if (session.participants.length > 0) {
+                <p class="session-participants">{{ participantsLabel(session) }}</p>
+              }
+            </div>
+            <div class="session-actions">
+              @if (canJoin(session) && session.meetingLink) {
+                <a
+                  class="join-btn"
+                  [href]="session.meetingLink"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ ui.joinMeeting }}
+                </a>
+              } @else if (isOnlineMeeting(session.meetingType)) {
+                <button type="button" class="join-btn join-btn-disabled" disabled>
+                  {{ ui.joinMeeting }}
+                </button>
+              }
+              <button type="button" class="outline-btn" (click)="openReschedule(session.id)">
+                {{ ui.reschedule }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  } @else {
+    <header class="page-toolbar schedule-toolbar">
+      <div class="schedule-heading">
+        <button type="button" class="link-btn" (click)="backToList()">
+          {{ ui.scheduleBackToSessions }}
+        </button>
+        <h1 class="page-title">{{ formTitle }}</h1>
+      </div>
+    </header>
+
+    @if (menteesState === 'loading') {
+      <p class="muted">{{ ui.loading }}</p>
+    } @else if (menteesState === 'error') {
+      <p class="section-error">{{ menteesError }}</p>
+      <button type="button" class="link-btn" (click)="loadMentees()">{{ ui.retry }}</button>
+    } @else {
+      <app-schedule-meeting-form
+        [mentees]="mentees"
+        [submitError]="scheduleError"
+        [submitting]="submitting"
+        [submitLabel]="formSubmitLabel"
+        (scheduleMeeting)="onScheduleMeeting($event)"
+      />
+    }
+  }
+</section>

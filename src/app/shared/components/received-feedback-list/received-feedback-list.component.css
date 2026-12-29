@@ -1,0 +1,80 @@
+.feedback-page {
+  --ink: #2a2140;
+  --muted: #7a7194;
+  --purple: #6d4cff;
+  --border: #ebe4ff;
+  max-width: 780px;
+  display: grid;
+  gap: 1rem;
+}
+
+.page-head h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 2.4vw, 1.9rem);
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.error {
+  margin: 0;
+  color: #b42318;
+}
+
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--purple);
+  font: inherit;
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+  width: fit-content;
+}
+
+.feedback-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.feedback-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.person-name {
+  margin: 0;
+  font-weight: 750;
+  color: var(--ink);
+}
+
+.meta,
+.submitted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.85rem;
+}
+
+.comment {
+  margin: 0.25rem 0 0;
+  color: var(--ink);
+  white-space: pre-wrap;
+}

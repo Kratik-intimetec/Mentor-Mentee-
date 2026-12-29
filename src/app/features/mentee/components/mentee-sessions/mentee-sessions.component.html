@@ -1,0 +1,52 @@
+<section class="sessions-page">
+  <header class="page-head">
+    <h1>{{ ui.sessionsPageTitle }}</h1>
+    <p class="subtitle">{{ ui.sessionsPageSubtitle }}</p>
+  </header>
+
+  @if (state === 'loading') {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (state === 'error') {
+    <p class="error">{{ loadError }}</p>
+    <button type="button" class="link-btn" (click)="loadSessions()">{{ ui.retry }}</button>
+  } @else if (sessions.length === 0) {
+    <p class="muted">{{ ui.noUpcomingSessions }}</p>
+  } @else {
+    <ul class="session-list">
+      @for (session of sessions; track session.id) {
+        <li class="session-card">
+          <div class="session-top">
+            <span class="session-badge" aria-hidden="true">
+              {{ isOnlineMeeting(session.meetingType) ? '🎥' : '📍' }}
+            </span>
+            <div>
+              <p class="session-title">{{ session.topic }}</p>
+              <p class="session-time">
+                {{ formatSessionLocal(session.startTimeUtc, session.durationMinutes) }}
+              </p>
+              <p class="session-with">{{ ui.withPrefix }} {{ session.mentorName }}</p>
+              <p class="session-type">{{ session.meetingType }}</p>
+            </div>
+          </div>
+
+          @if (canJoin(session) && session.meetingLink) {
+            <a
+              class="join-btn"
+              [href]="session.meetingLink"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {{ ui.joinMeeting }}
+            </a>
+          } @else if (isOnlineMeeting(session.meetingType)) {
+            <button type="button" class="join-btn join-btn-disabled" disabled>
+              {{ ui.joinMeeting }}
+            </button>
+          } @else {
+            <span class="join-na">{{ ui.joinNotAvailable }}</span>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>

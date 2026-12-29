@@ -1,0 +1,94 @@
+.bell-wrap {
+  position: relative;
+  margin-left: auto;
+}
+
+.notifications-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.notifications-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.notification-dot {
+  position: absolute;
+  top: 8px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e11d48;
+}
+
+.panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  width: min(320px, 86vw);
+  max-height: 360px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #ebe4ff;
+  border-radius: 12px;
+  box-shadow: 0 12px 28px rgba(58, 36, 120, 0.14);
+  padding: 0.75rem;
+  z-index: 30;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.close-btn {
+  border: 0;
+  background: transparent;
+  color: #6d4cff;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.list li {
+  padding: 0.55rem 0.6rem;
+  border-radius: 8px;
+  background: #f8f5ff;
+  font-size: 0.88rem;
+  color: #2a2140;
+}
+
+.list li.unread {
+  background: #efe9ff;
+  font-weight: 600;
+}
+
+.muted {
+  margin: 0.35rem 0;
+  color: #7a7194;
+  font-size: 0.88rem;
+}

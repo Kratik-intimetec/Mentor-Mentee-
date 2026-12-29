@@ -90,4 +90,15 @@ describe('authInterceptor', () => {
 
     expect(authService.handleUnauthorized).not.toHaveBeenCalled();
   });
+
+  it('does not call handleUnauthorized for 401 on register requests', () => {
+    spyOn(authService, 'handleUnauthorized');
+
+    http.post('/api/auth/register', {}).subscribe({ error: () => undefined });
+
+    const req = httpMock.expectOne('/api/auth/register');
+    req.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(authService.handleUnauthorized).not.toHaveBeenCalled();
+  });
 });

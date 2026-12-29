@@ -235,6 +235,7 @@
   cursor: pointer;
   padding: 0;
   font-size: inherit;
+  text-decoration: none;
 }
 
 .link-button:disabled {

@@ -1,0 +1,38 @@
+<div class="bell-wrap">
+  <button
+    type="button"
+    class="notifications-btn"
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-expanded]="panelOpen"
+    (click)="togglePanel()"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 7H3s3 0 3-7"></path>
+      <path d="M10 19a2 2 0 0 0 4 0"></path>
+    </svg>
+    @if (hasUnread) {
+      <span class="notification-dot" aria-hidden="true"></span>
+    }
+  </button>
+
+  @if (panelOpen) {
+    <div class="panel" role="dialog" [attr.aria-label]="ariaLabel">
+      <header class="panel-head">
+        <h2>{{ ariaLabel }}</h2>
+        <button type="button" class="close-btn" (click)="closePanel()">Close</button>
+      </header>
+
+      @if (loadError) {
+        <p class="muted">{{ loadError }}</p>
+      } @else if (notifications.length === 0) {
+        <p class="muted">{{ emptyLabel }}</p>
+      } @else {
+        <ul class="list">
+          @for (item of notifications; track item.id) {
+            <li [class.unread]="!item.isRead">{{ item.message }}</li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>

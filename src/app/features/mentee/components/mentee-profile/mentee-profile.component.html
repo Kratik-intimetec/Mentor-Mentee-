@@ -1,0 +1,77 @@
+<section class="profile-page">
+  <header class="profile-head">
+    <h1>{{ ui.profileTitle }}</h1>
+  </header>
+
+  @if (loading) {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (loadError) {
+    <p class="error">{{ loadError }}</p>
+  } @else if (profile) {
+    <div class="profile-card">
+      <div class="field">
+        <span class="label">{{ ui.profileName }}</span>
+        <p class="value">{{ profile.name }}</p>
+      </div>
+      <div class="field">
+        <span class="label">{{ ui.profileEmail }}</span>
+        <p class="value">{{ profile.email }}</p>
+      </div>
+      <div class="field">
+        <span class="label">{{ ui.profileContactNumber }}</span>
+        <p class="value">{{ profile.contactNumber || ui.profileContactNotProvided }}</p>
+      </div>
+
+      <div class="field skills-field">
+        <div class="skills-head">
+          <span class="label">{{ ui.profileSkills }}</span>
+          @if (!editing) {
+            <button type="button" class="text-btn" (click)="startEdit()">{{ ui.editSkills }}</button>
+          }
+        </div>
+
+        @if (!editing) {
+          <div class="chips">
+            @for (skill of profile.skills; track skill.id) {
+              <span class="chip">{{ skill.name }}</span>
+            }
+          </div>
+        } @else {
+          @if (catalogError) {
+            <p class="error">{{ catalogError }}</p>
+          } @else {
+            <div class="skill-options" role="group" [attr.aria-label]="ui.profileSkills">
+              @for (skill of catalog; track skill.id) {
+                <button
+                  type="button"
+                  class="skill-option"
+                  [class.selected]="isSelected(skill.id)"
+                  (click)="toggleSkill(skill.id)"
+                >
+                  {{ skill.name }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (saveError) {
+            <p class="error">{{ saveError }}</p>
+          }
+
+          <div class="actions">
+            <button type="button" class="primary" [disabled]="saving" (click)="save()">
+              {{ ui.save }}
+            </button>
+            <button type="button" class="ghost" [disabled]="saving" (click)="cancelEdit()">
+              {{ ui.cancel }}
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (successMessage) {
+        <p class="success" role="status">{{ successMessage }}</p>
+      }
+    </div>
+  }
+</section>

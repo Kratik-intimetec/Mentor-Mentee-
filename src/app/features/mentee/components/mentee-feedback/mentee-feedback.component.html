@@ -1,0 +1,14 @@
+<app-received-feedback-list
+  [title]="ui.feedbackHistoryTitle"
+  [state]="state"
+  [items]="items"
+  [loadError]="loadError"
+  [loadingLabel]="ui.loading"
+  [emptyLabel]="ui.noFeedbackHistory"
+  [retryLabel]="ui.retry"
+  [meetingIdLabel]="ui.meetingIdLabel"
+  [sessionLabel]="ui.feedbackSessionLabel"
+  [ratingLabel]="ui.feedbackRatingLabel"
+  [submittedLabel]="ui.feedbackSubmittedLabel"
+  (retry)="loadHistory()"
+/>

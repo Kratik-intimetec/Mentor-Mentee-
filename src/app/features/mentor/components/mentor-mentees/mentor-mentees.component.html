@@ -1,0 +1,30 @@
+<section class="mentees-page">
+  <header class="page-head">
+    <h1>{{ ui.menteesTitle }}</h1>
+    <p class="subtitle">{{ ui.menteesSubtitle }}</p>
+  </header>
+
+  @if (state === 'loading') {
+    <p class="muted">{{ ui.loading }}</p>
+  } @else if (state === 'error') {
+    <p class="error">{{ loadError }}</p>
+    <button type="button" class="link-btn" (click)="loadMentees()">{{ ui.retry }}</button>
+  } @else if (mentees.length === 0) {
+    <p class="muted">{{ ui.noMentees }}</p>
+  } @else {
+    <ul class="mentee-list">
+      @for (mentee of mentees; track mentee.menteeUserId) {
+        <li class="mentee-card">
+          <div class="avatar" aria-hidden="true">{{ getInitials(mentee.name) }}</div>
+          <div class="body">
+            <p class="name">{{ mentee.name }}</p>
+            @if (mentee.skills.length > 0) {
+              <p class="meta">{{ skillsLabel(mentee.skills) }}</p>
+            }
+          </div>
+          <span class="status-badge">{{ ui.activeMenteeBadge }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -10,5 +10,9 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
+  if (authService.hasQuizSession()) {
+    return router.createUrlTree(['/signup']);
+  }
+
   return router.createUrlTree(['/login']);
 };
